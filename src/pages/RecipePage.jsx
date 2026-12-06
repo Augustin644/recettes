@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { doc, getDoc, collection, addDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { useApp } from "../context/AppContext";
 import { formatTime } from "../lib/constants";
@@ -8,18 +8,18 @@ import { exportRecipeToPDF } from "../lib/utils";
 import { enrichRecipeNutrition, hasApiKey } from "../lib/ai";
 import { healthTone, buildNutrition, macroForMeal } from "../lib/nutrition";
 import RecipeForm from "../components/recipe/RecipeForm";
+import CookingMode from "../components/recipe/CookingMode";
 import AddToPlanSheet from "../components/planning/AddToPlanSheet";
 import DiffDots from "../components/ui/DiffDots";
 import EmptyState from "../components/ui/EmptyState";
-import { conversationId } from "../lib/utils";
 
 export default function RecipePage() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const {
-    myRecipes, publicRecipes, user, favIds, toggleFavorite, addToProfile,
-    timerCtx, updateRecipe, deleteRecipe, addToast, myFollows,
+    myRecipes, user, favIds, toggleFavorite,
+    timerCtx, updateRecipe, deleteRecipe, addToast,
     saveEnrichedNutrition, clearNutrition, createHealthyVariant, addMealToPlan,
   } = useApp();
 
@@ -28,17 +28,14 @@ export default function RecipePage() {
   const [mult, setMult] = useState(1);
   const [exporting, setExporting] = useState(false);
   const [editing, setEditing] = useState(params.get('edit') === '1');
-  const [showShare, setShowShare] = useState(false);
-  const [sharingTo, setSharingTo] = useState(null);
   const [showPlanSheet, setShowPlanSheet] = useState(false);
+  const [showCooking, setShowCooking] = useState(false);
   const [enriching, setEnriching] = useState(false);
   const [showNutriManual, setShowNutriManual] = useState(false);
   const [nutriForm, setNutriForm] = useState({ kcal: '', protein: '', carbs: '', fat: '' });
 
-  const allKnown = [...myRecipes, ...publicRecipes];
-
   useEffect(() => {
-    const known = allKnown.find(r => r.id === id);
+    const known = myRecipes.find(r => r.id === id);
     if (known) { setRecipe(known); return; }
     (async () => {
       try {
@@ -47,15 +44,16 @@ export default function RecipePage() {
         else setNotFound(true);
       } catch { setNotFound(true); }
     })();
-  }, [id, allKnown]);
+  }, [id, myRecipes]);
 
   const isOwner = recipe?.ownerId === user?.uid;
   const isFav = recipe ? favIds.includes(recipe.id) : false;
   const portions = recipe ? Math.round((recipe.portions || 1) * mult) : 0;
   const n = recipe?.nutrition || null;
+  const hasSteps = (recipe?.steps || []).some(s => s && s.text);
 
   const changeMult = d => {
-    if (!recipe) return;
+    if (!recipe?.portions) return;
     const np = recipe.portions * mult + d;
     if (np < 1) return;
     setMult(np / recipe.portions);
@@ -75,46 +73,6 @@ export default function RecipePage() {
     catch (e) { alert("Erreur lors de la génération PDF : " + e.message); }
     finally { setExporting(false); }
   };
-
-  const report = async () => {
-    if (!window.confirm("Signaler cette recette à la modération ?")) return;
-    try {
-      await addDoc(collection(db, 'reports'), {
-        recipeId: recipe.id, recipeName: recipe.name,
-        recipeOwnerId: recipe.ownerId,
-        reporterId: user.uid, createdAt: serverTimestamp(), status: 'open',
-      });
-      addToast('Merci, nous allons examiner ce signalement', 'success');
-      setShowShare(false);
-    } catch { addToast('Échec du signalement', 'error'); }
-  };
-
-  const shareByMessage = async (target) => {
-    setSharingTo(target.uid);
-    const cid = conversationId(user.uid, target.uid);
-    const payload = {
-      senderId: user.uid, text: '', recipeShare: { id: recipe.id, name: recipe.name, emoji: recipe.emoji, photoURL: recipe.photoURL || null },
-      createdAt: serverTimestamp(),
-    };
-    try {
-      await setDoc(doc(db, 'conversations', cid), {
-        participants: [user.uid, target.uid],
-        participantNames: { [user.uid]: user.displayName, [target.uid]: target.name },
-        updatedAt: serverTimestamp(),
-        lastMessage: { senderId: user.uid, text: '', recipeShare: payload.recipeShare },
-      }, { merge: true });
-      await addDoc(collection(db, 'conversations', cid, 'messages'), payload);
-      addToast(`Recette envoyée à ${target.name}`, 'success');
-      setShowShare(false);
-    } catch { addToast("Échec de l'envoi", 'error'); }
-    finally { setSharingTo(null); }
-  };
-
-  const allNames = Object.fromEntries(allKnown.map(r => [r.ownerId, r.ownerName]));
-  const resolvedTargets = (myFollows.filter(f => f.status === 'accepted') || []).reduce((acc, f) => {
-    if (!acc.seen.has(f.followingId)) { acc.seen.add(f.followingId); acc.out.push({ uid: f.followingId, name: allNames[f.followingId] || 'Membre' }); }
-    return acc;
-  }, { seen: new Set(), out: [] }).out;
 
   /* ── Enrichissement ────────────────────────────────────────────────── */
   const doEnrich = async () => {
@@ -168,8 +126,8 @@ export default function RecipePage() {
   if (notFound) {
     return (
       <div className="app-main">
-        <EmptyState emoji="🍽️" title="Recette introuvable" text="Elle a peut-être été supprimée par son auteur.">
-          <button className="btn btn--primary" onClick={() => navigate('/decouvrir')}>Retour au fil</button>
+        <EmptyState emoji="🍽️" title="Recette introuvable" text="Elle a peut-être été supprimée.">
+          <button className="btn btn--primary" onClick={() => navigate('/')}>Retour à la bibliothèque</button>
         </EmptyState>
       </div>
     );
@@ -192,8 +150,8 @@ export default function RecipePage() {
   }
 
   const handleDelete = async () => {
-    const ok = await deleteRecipe(recipe.id);
-    if (ok) navigate('/atelier');
+    const ok = await deleteRecipe(recipe.id, recipe.ownerId);
+    if (ok) navigate('/');
   };
 
   const tone = n?.healthScore != null ? healthTone(n.healthScore) : null;
@@ -217,35 +175,37 @@ export default function RecipePage() {
             {recipe.time != null && <span className="meta-pill">⏱ {formatTime(recipe.time)}</span>}
             <span className="meta-pill">{recipe.portions} pers.</span>
             <span className="meta-pill"><DiffDots diff={recipe.diff} /></span>
-            {recipe.visibility !== 'public' && <span className="meta-pill">🔒 Privée</span>}
+            {n?.perServing?.protein > 0 && <span className="meta-pill">💪 {n.perServing.protein} g protéines</span>}
           </div>
-          {recipe.ownerName && (
-            <p style={{ fontSize: 'var(--step--1)', marginTop: 10, opacity: 0.92 }}>
-              Rédigé par <strong style={{ cursor: 'pointer', textDecoration: 'underline' }} onClick={() => navigate(`/membre/${recipe.ownerId}`)}>{recipe.ownerName}</strong>
-              {recipe.copiedFrom?.ownerName && <span style={{ opacity: 0.75 }}> · Importé du carnet de {recipe.copiedFrom.ownerName}</span>}
-            </p>
-          )}
         </div>
       </div>
 
+      {/* Bouton Lancer — le geste principal */}
+      <button
+        className="btn btn--primary btn--block btn--lg"
+        style={{ marginTop: 'var(--space-s)' }}
+        onClick={() => setShowCooking(true)}
+        disabled={!hasSteps}
+      >
+        ▶ Lancer la recette
+      </button>
+
       {/* Barre d'actions */}
-      <div style={{ display: 'flex', gap: 'var(--space-xs)', flexWrap: 'wrap', marginTop: 'var(--space-s)' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-xs)', flexWrap: 'wrap', marginTop: 'var(--space-xs)' }}>
         <button className={`btn ${isFav ? '' : 'btn--secondary'}`} onClick={() => toggleFavorite(recipe.id)}>
-          {isFav ? '❤️ Retiré des favoris' : '🤍 Favori'}
+          {isFav ? '❤️ Retirer des favoris' : '🤍 Favori'}
         </button>
-        {!isOwner && <button className="btn btn--secondary" onClick={() => addToProfile(recipe)}>＋ Ajouter au carnet</button>}
-        <button className="btn btn--secondary" onClick={() => setShowShare(true)}>📤 Partager</button>
-        <button className="btn btn--primary" onClick={() => setShowPlanSheet(true)}>📅 Planning</button>
+        <button className="btn btn--secondary" onClick={() => setShowPlanSheet(true)}>📅 Planning</button>
         <button className="btn btn--secondary" disabled={exporting} onClick={handleExport}>{exporting ? '⟳ PDF…' : '📄 Exporter PDF'}</button>
         {isOwner && (
           <>
             <button className="btn btn--secondary" onClick={() => { setEditing(true); navigate(`/recette/${recipe.id}?edit=1`, { replace: true }); }}>✏️ Éditer</button>
-            <button className="btn btn--danger" onClick={handleDelete}>🗑</button>
+            <button className="btn btn--danger" onClick={handleDelete} aria-label="Supprimer">🗑</button>
           </>
         )}
       </div>
 
-      {/* ── Nutrition card ─────────────────────────────────────────────── */}
+      {/* ── Nutrition ─────────────────────────────────────────────────── */}
       <div className="nutrition-card" style={{ marginTop: 'var(--space-l)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-xs)' }}>
           <div className="section-title" style={{ margin: 0 }}>Valeurs nutritionnelles</div>
@@ -272,7 +232,6 @@ export default function RecipePage() {
           </div>
         ) : (
           <>
-            {/* Macros per serving */}
             <div className="macro-chips" style={{ marginTop: 'var(--space-s)', flexWrap: 'wrap', gap: 'var(--space-2xs)' }}>
               <span className="macro-chip" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', fontWeight: 800, fontSize: 'var(--step-1)' }}>
                 🔥 {n.perServing.kcal} kcal
@@ -293,7 +252,6 @@ export default function RecipePage() {
               {n.source === 'ai' ? 'Estimé par IA' : 'Saisi manuellement'}
             </p>
 
-            {/* Health score ring */}
             {tone && (
               <div className="nutri-score">
                 <div className="nutri-score__ring" style={{ color: tone.color }}>
@@ -312,7 +270,6 @@ export default function RecipePage() {
               </div>
             )}
 
-            {/* Adaptations */}
             {Array.isArray(n.adaptations) && n.adaptations.length > 0 && (
               <div className="adaptations" style={{ marginTop: 'var(--space-s)' }}>
                 <div className="eyebrow">Adaptations saines proposées</div>
@@ -346,7 +303,7 @@ export default function RecipePage() {
         )}
       </div>
 
-      {/* ── Saisie manuelle ─────────────────────────────────────────────── */}
+      {/* ── Saisie manuelle ───────────────────────────────────────────── */}
       {showNutriManual && (
         <div className="overlay" style={{ zIndex: 340 }} onClick={() => setShowNutriManual(false)}>
           <div className="sheet" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
@@ -368,7 +325,7 @@ export default function RecipePage() {
         </div>
       )}
 
-      {/* Proportion */}
+      {/* Proportions */}
       <div className="portions-stepper" style={{ marginTop: 'var(--space-m)' }}>
         <span style={{ color: 'var(--ink-2)', fontSize: 'var(--step--1)', flex: 1, fontWeight: 500 }}>Proportions</span>
         <button className="stepper-btn" onClick={() => changeMult(-1)}>−</button>
@@ -376,7 +333,7 @@ export default function RecipePage() {
         <button className="stepper-btn" onClick={() => changeMult(1)}>+</button>
       </div>
 
-      {/* Ingrédients */}
+      {/* Ingrédients & étapes */}
       <div className="recipe-body">
         <div className="section-title">Ingrédients</div>
         <div className="recipe-bloc">
@@ -390,7 +347,6 @@ export default function RecipePage() {
           </div>
         </div>
 
-        {/* Étapes */}
         <div className="section-title">Préparation</div>
         {(recipe.steps || []).map((s, i) => (
           <div className="step-card" key={i}>
@@ -406,16 +362,15 @@ export default function RecipePage() {
           </div>
         ))}
 
-        {/* Notes */}
         {recipe.notes && (
           <>
-            <div className="section-title">Notes de l'auteur</div>
+            <div className="section-title">Notes</div>
             <div className="notes-bloc">{recipe.notes}</div>
           </>
         )}
       </div>
 
-      {/* ── Ajout au planning ─────────────────────────────────────────────── */}
+      {/* ── Ajout au planning ─────────────────────────────────────────── */}
       {showPlanSheet && (
         <AddToPlanSheet
           recipe={recipe}
@@ -436,51 +391,7 @@ export default function RecipePage() {
         />
       )}
 
-      {/* Share sheet */}
-      {showShare && (
-        <div className="overlay" style={{ zIndex: 320 }} onClick={() => setShowShare(false)}>
-          <div className="sheet" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
-            <div className="sheet__grab" />
-            <div className="sheet__head">
-              <div className="page-title" style={{ fontSize: 'var(--step-2)' }}>Partager la recette</div>
-              <button className="icon-btn" onClick={() => setShowShare(false)}>✕</button>
-            </div>
-            <div className="sheet__body">
-              <div className="eyebrow" style={{ marginBottom: 'var(--space-2xs)' }}>Envoyer à un membre</div>
-              {resolvedTargets.length === 0 && (
-                <p style={{ color: 'var(--ink-3)', fontSize: 'var(--step--1)', marginBottom: 'var(--space-s)' }}>
-                  Suivez des membres pour pouvoir leur partager une recette.
-                </p>
-              )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {resolvedTargets.map(t => (
-                  <button key={t.uid} className="pick-item" style={{ display: 'flex', gap: 'var(--space-xs)', alignItems: 'center', width: '100%', textAlign: 'left' }}
-                    disabled={sharingTo === t.uid} onClick={() => shareByMessage(t)}>
-                    <span style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--accent)', color: 'var(--on-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 'var(--step--1)' }}>
-                      {t.name[0]?.toUpperCase()}
-                    </span>
-                    <span style={{ fontWeight: 600 }}>{t.name}</span>
-                    {sharingTo === t.uid && <span style={{ marginLeft: 'auto' }}>⟳</span>}
-                  </button>
-                ))}
-              </div>
-
-              <div className="eyebrow" style={{ margin: 'var(--space-s) 0 var(--space-2xs)' }}>Autres options</div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-xs)' }}>
-                <button className="btn btn--secondary" onClick={async () => {
-                  try { await navigator.clipboard.writeText(window.location.href); addToast('Lien copié', 'success'); }
-                  catch { addToast('Copie impossible', 'error'); }
-                }}>🔗 Copier le lien</button>
-                <button className="btn btn--secondary" onClick={handleExport}>{exporting ? '⟳…' : '📄 Export PDF'}</button>
-              </div>
-
-              <button className="btn btn--ghost btn--block" style={{ marginTop: 'var(--space-s)' }} onClick={report}>
-                ⚠️ Signaler à la modération
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showCooking && <CookingMode recipe={recipe} onClose={() => setShowCooking(false)} />}
     </div>
   );
 }

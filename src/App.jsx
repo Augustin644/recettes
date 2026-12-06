@@ -7,18 +7,13 @@ import TimerWidget from "./components/ui/TimerWidget";
 import EmptyState from "./components/ui/EmptyState";
 import ErrorBoundary from "./components/ui/ErrorBoundary";
 import AuthScreen from "./components/AuthScreen";
-import DiscoverPage from "./pages/DiscoverPage";
-import AtelierPage from "./pages/AtelierPage";
+import LibraryPage from "./pages/LibraryPage";
+import BookPage from "./pages/BookPage";
 import FavoritesPage from "./pages/FavoritesPage";
 import PlanningPage from "./pages/PlanningPage";
-import SearchPage from "./pages/SearchPage";
 import RecipePage from "./pages/RecipePage";
 import ProfilePage from "./pages/ProfilePage";
-import UserPage from "./pages/UserPage";
-import MessagesPage from "./pages/MessagesPage";
-import ChatPage from "./pages/ChatPage";
 import SettingsPage from "./pages/SettingsPage";
-import AdminPage from "./pages/AdminPage";
 import AddRecipePage from "./pages/AddRecipePage";
 import SportifPage from "./pages/SportifPage";
 
@@ -38,7 +33,7 @@ function AppShell() {
     return (
       <div className="app-main" style={{ maxWidth: 460, minHeight: '80dvh', display: 'flex', alignItems: 'center' }}>
         <EmptyState emoji="🚫" title="Compte suspendu"
-          text="Ce compte a été suspendu par un administrateur. Contactez l'équipe du carnet pour toute réclamation.">
+          text="Ce compte a été suspendu. Contactez l'équipe du carnet pour toute réclamation.">
           <button className="btn btn--secondary" onClick={() => logoutUser()}>Se déconnecter</button>
         </EmptyState>
       </div>
@@ -51,22 +46,17 @@ function AppShell() {
       <div>
         <ErrorBoundary key={location.pathname}>
           <Routes>
-            <Route path="/" element={<Navigate to="/decouvrir" replace />} />
-            <Route path="/decouvrir" element={<DiscoverPage />} />
-            <Route path="/atelier" element={<AtelierPage />} />
-            <Route path="/favoris" element={<FavoritesPage />} />
-            <Route path="/planning" element={<PlanningPage />} />
-            <Route path="/chercher" element={<SearchPage />} />
+            <Route path="/" element={<LibraryPage />} />
+            <Route path="/livre/:bookId" element={<BookPage />} />
             <Route path="/recette/:id" element={<RecipePage />} />
             <Route path="/ajouter" element={<AddRecipePage />} />
-            <Route path="/profil" element={<ProfilePage />} />
-            <Route path="/membre/:uid" element={<UserPage />} />
-            <Route path="/messages" element={<MessagesPage />} />
-            <Route path="/messages/:uid" element={<ChatPage />} />
-            <Route path="/reglages" element={<SettingsPage />} />
+            <Route path="/favoris" element={<FavoritesPage />} />
+            <Route path="/planning" element={<PlanningPage />} />
             <Route path="/sportif" element={<SportifPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="*" element={<Navigate to="/decouvrir" replace />} />
+            <Route path="/profil" element={<ProfilePage />} />
+            <Route path="/reglages" element={<SettingsPage />} />
+            <Route path="/atelier" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ErrorBoundary>
       </div>

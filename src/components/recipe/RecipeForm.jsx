@@ -12,7 +12,6 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
   const [time, setTime] = useState(initial.time ? String(initial.time) : '');
   const [diff, setDiff] = useState(initial.diff || 2);
   const [notes, setNotes] = useState(initial.notes || '');
-  const [visibility, setVisibility] = useState(initial.visibility || 'private');
   const [ings, setIngs] = useState(
     initial.ingredients?.length ? initial.ingredients : [{ qty: '', name: '' }, { qty: '', name: '' }, { qty: '', name: '' }]
   );
@@ -63,7 +62,6 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
         ingredients: ings.filter(i => i.name.trim()),
         steps: steps.filter(s => s.text.trim()).map(s => ({ text: s.text.trim(), timer: s.timer || null })),
         notes: notes.trim(),
-        visibility,
         existingPhotoURL: photoDeleted ? null : (initial.photoURL || null),
       }, photoFile);
       if (onClose) onClose();
@@ -148,7 +146,7 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
             </button>
           ))}
         </div>
-        <p className="field__hint">Ces étiquettes orientent le fil Découvrir (healthy, végé, sucré…).</p>
+        <p className="field__hint">Ces étiquettes décrivent la recette (healthy, végé, rapide…).</p>
       </div>
 
       {/* Ingrédients */}
@@ -189,16 +187,6 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
         <label className="field__label">Notes & Variations éditoriales</label>
         <textarea className="textarea" style={{ minHeight: 80 }} value={notes} onChange={e => setNotes(e.target.value)}
           placeholder="Astuces de cuisson, associations de vins, options de conservation…" />
-      </div>
-
-      {/* Visibilité */}
-      <div className="field">
-        <label className="field__label">Visibilité</label>
-        <div className="segmented">
-          <button type="button" className={`segmented__btn ${visibility === 'private' ? 'active' : ''}`} onClick={() => setVisibility('private')}>🔒 Privée</button>
-          <button type="button" className={`segmented__btn ${visibility === 'public' ? 'active' : ''}`} onClick={() => setVisibility('public')}>🌐 Publique</button>
-        </div>
-        <p className="field__hint">Une recette publique apparaît dans le fil Découvrir de la communauté.</p>
       </div>
 
       <div style={{ display: 'flex', gap: 'var(--space-xs)', justifyContent: 'flex-end' }}>

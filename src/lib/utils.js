@@ -1,8 +1,5 @@
-import { collection, doc, setDoc, getDoc, getDocs, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase";
-
-export const followDocId = (followerId, followingId) => `${followerId}__${followingId}`;
-export const conversationId = (a, b) => [a, b].sort().join('__');
 
 export async function ensureUserDoc(user) {
   if (!user) return;
@@ -13,22 +10,10 @@ export async function ensureUserDoc(user) {
   }, { merge: true });
   const snap = await getDoc(ref_);
   const data = snap.data() || {};
-  if (data.isPrivate === undefined) {
-    await setDoc(ref_, {
-      isPrivate: false,
-      followersCount: data.followersCount || 0,
-      followingCount: data.followingCount || 0,
-      createdAt: data.createdAt || serverTimestamp(),
-    }, { merge: true });
+  if (data.createdAt === undefined) {
+    await setDoc(ref_, { createdAt: serverTimestamp() }, { merge: true });
   }
   return snap.data() || {};
-}
-
-export async function propagatePrivacyToRecipes(uid, isPrivate) {
-  const snap = await getDocs(query(collection(db, 'recipes'), where('ownerId', '==', uid)));
-  const batch = writeBatch(db);
-  snap.docs.forEach(d => batch.update(d.ref, { ownerIsPrivate: isPrivate }));
-  await batch.commit();
 }
 
 export async function loadImageAsBase64(url) {

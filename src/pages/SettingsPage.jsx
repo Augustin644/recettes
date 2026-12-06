@@ -15,10 +15,8 @@ function SettingsGroup({ label, children }) {
 
 export default function SettingsPage() {
   const navigate = useNavigate();
-  const { myProfile, sportif, updateSportif, togglePrivacy, addToast, isAdmin } = useApp();
+  const { sportif, updateSportif, addToast } = useApp();
   const [key, setKey] = useState(getApiKey());
-  const [isPrivate, setIsPrivate] = useState(!!myProfile?.isPrivate);
-  const [privacyBusy, setPrivacyBusy] = useState(false);
   const [sportifBusy, setSportifBusy] = useState(false);
 
   const [curPwd, setCurPwd] = useState('');
@@ -27,19 +25,6 @@ export default function SettingsPage() {
   const [pwdBusy, setPwdBusy] = useState(false);
 
   const saveKey = () => { setApiKey(key); addToast('Clé IA enregistrée', 'success'); };
-
-  const doTogglePrivacy = async () => {
-    const next = !isPrivate;
-    setIsPrivate(next);
-    setPrivacyBusy(true);
-    try {
-      await togglePrivacy(next);
-      addToast(next ? 'Compte passé en privé' : 'Compte passé en public', 'success');
-    } catch {
-      setIsPrivate(!next);
-      addToast('Erreur de mise à jour de la confidentialité', 'error');
-    } finally { setPrivacyBusy(false); }
-  };
 
   const doChangePassword = async () => {
     if (newPwd !== pwd2) { addToast('Les mots de passe ne correspondent pas', 'error'); return; }
@@ -68,8 +53,8 @@ export default function SettingsPage() {
             <div className="switch-row__title">Suivi nutritionnel sportif</div>
             <div className="switch-row__desc">
               {sportif?.active
-                ? 'Actif : macros des recettes, objectifs journaliers et suivi jour/semaine/mois.'
-                : 'Inactif : macros, objectifs et suivi des performances désactivés.'}
+                ? 'Actif : macros des recettes, objectifs journaliers et suivi.'
+                : 'Inactif : macros, objectifs et suivi désactivés.'}
             </div>
           </div>
           <button
@@ -94,16 +79,6 @@ export default function SettingsPage() {
         )}
       </SettingsGroup>
 
-      <SettingsGroup label="Confidentialité">
-        <div className="switch-row">
-          <div className="switch-row__text">
-            <div className="switch-row__title">Compte privé</div>
-            <div className="switch-row__desc">Seuls vos abonnés acceptés verront vos recettes publiques.</div>
-          </div>
-          <button className={`switch ${isPrivate ? 'on' : ''}`} onClick={doTogglePrivacy} disabled={privacyBusy} aria-label="Basculer le compte privé" />
-        </div>
-      </SettingsGroup>
-
       <SettingsGroup label="Sécurité">
         <div className="settings-group">
           <div style={{ padding: 'var(--space-s)' }}>
@@ -123,7 +98,7 @@ export default function SettingsPage() {
       <SettingsGroup label="Assistant IA (Gemini)">
         <div style={{ padding: 'var(--space-s)' }}>
           <p style={{ fontSize: 'var(--step--1)', color: 'var(--ink-3)', lineHeight: 1.6, marginBottom: 'var(--space-2xs)' }}>
-            Votre clé Google Gemini active l'extraction et l'idéation automatisée. Elle est sauvegardée uniquement dans ce navigateur.
+            Votre clé Google Gemini active la création et l'analyse automatisée des recettes. Elle est sauvegardée uniquement dans ce navigateur.
           </p>
           <input className="input" type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="AIzaSy…" style={{ fontFamily: 'monospace', marginBottom: 'var(--space-2xs)' }} />
           <button className="btn btn--primary btn--block" onClick={saveKey}>Enregistrer la clé</button>
@@ -136,16 +111,9 @@ export default function SettingsPage() {
           <span className="settings-row__label">Modifier mon profil</span>
           <span className="settings-row__hint">›</span>
         </button>
-        {isAdmin && (
-          <button className="settings-row" onClick={() => navigate('/admin')}>
-            <span className="settings-row__icon settings-row__icon--red">🛡️</span>
-            <span className="settings-row__label">Modération (Admin)</span>
-            <span className="settings-row__hint">›</span>
-          </button>
-        )}
-        <button className="settings-row" onClick={() => navigate('/atelier')}>
-          <span className="settings-row__icon">📖</span>
-          <span className="settings-row__label">Mon Atelier</span>
+        <button className="settings-row" onClick={() => navigate('/')}>
+          <span className="settings-row__icon">📚</span>
+          <span className="settings-row__label">Ma bibliothèque</span>
           <span className="settings-row__hint">›</span>
         </button>
       </SettingsGroup>

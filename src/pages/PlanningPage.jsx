@@ -28,7 +28,7 @@ function MacroBar({ label, current, target, color, unit = "" }) {
 
 export default function PlanningPage() {
   const navigate = useNavigate();
-  const { user, myRecipes, publicRecipes, sportif, plan, addMealToPlan, updatePlanMeal, removePlanMeal } = useApp();
+  const { user, myRecipes, sportif, plan, addMealToPlan, updatePlanMeal, removePlanMeal } = useApp();
   const sporty = sportif?.active && sportif?.targets;
 
   const [showList, setShowList] = useState(false);
@@ -174,10 +174,8 @@ export default function PlanningPage() {
   const toggleCheck = (key) => setChecked(p => ({ ...p, [key]: !p[key] }));
 
   const allAvailable = useMemo(() => {
-    const map = new Map();
-    [...myRecipes, ...publicRecipes].forEach(r => map.set(r.id, r));
-    return [...map.values()];
-  }, [myRecipes, publicRecipes]);
+    return [...myRecipes];
+  }, [myRecipes]);
 
   const pickerRecipes = allAvailable
     .filter(r => !search || (r.name || '').toLowerCase().includes(search.toLowerCase()))

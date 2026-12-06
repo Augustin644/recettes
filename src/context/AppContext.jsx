@@ -1,11 +1,11 @@
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import {
   collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, where,
-  serverTimestamp, getDoc, increment, writeBatch,
+  serverTimestamp,
 } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage, subscribeAuth, logoutUser } from "../lib/firebase";
-import { ensureUserDoc, propagatePrivacyToRecipes } from "../lib/utils";
+import { ensureUserDoc } from "../lib/utils";
 import { FAVS_KEY, THEME_KEY } from "../lib/constants";
 import { applyAdaptations } from "../lib/nutrition";
 
@@ -66,12 +66,8 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = session en cours de chargement
   const [dark, setDark] = useTheme();
   const [ourRecipes, setOurRecipes] = useState([]);
-  const [publicRecipes, setPublicRecipes] = useState([]);
   const [syncStatus, setSyncStatus] = useState("loading");
   const [myProfile, setMyProfile] = useState(null);
-  const [myFollows, setMyFollows] = useState([]);
-  const [incomingRequests, setIncomingRequests] = useState([]);
-  const [hasUnreadMsgs, setHasUnreadMsgs] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [plan, setPlan] = useState({});
   const planRef = useRef({});
@@ -106,35 +102,12 @@ export function AppProvider({ children }) {
     return unsub;
   }, []);
 
-  /* Profil + social, à chaque chang de user */
+  /* Profil, à chaque changement de user */
   useEffect(() => {
-    if (!user) {
-      setMyProfile(null); setMyFollows([]); setIncomingRequests([]); setHasUnreadMsgs(false);
-      return;
-    }
+    if (!user) { setMyProfile(null); return; }
     ensureUserDoc(user);
     const unsubProfile = onSnapshot(doc(db, 'users', user.uid), snap => setMyProfile(snap.exists() ? snap.data() : null));
-    const unsubFollows = onSnapshot(
-      query(collection(db, 'follows'), where('followerId', '==', user.uid)),
-      snap => setMyFollows(snap.docs.map(d => ({ id: d.id, ...d.data() })))
-    );
-    const unsubRequests = onSnapshot(
-      query(collection(db, 'follows'), where('followingId', '==', user.uid), where('status', '==', 'pending')),
-      async snap => {
-        const reqs = await Promise.all(snap.docs.map(async d => {
-          const data = d.data();
-          const uSnap = await getDoc(doc(db, 'users', data.followerId));
-          return { id: d.id, ...data, followerName: uSnap.exists() ? uSnap.data().displayName : 'Utilisateur' };
-        }));
-        setIncomingRequests(reqs);
-      }
-    );
-    const unsubConvos = onSnapshot(
-      query(collection(db, 'conversations'), where('participants', 'array-contains', user.uid)),
-      snap => setHasUnreadMsgs(snap.docs.some(d => d.data().lastMessage?.senderId && d.data().lastMessage.senderId !== user.uid))
-    );
-
-    return () => { unsubProfile(); unsubFollows(); unsubRequests(); unsubConvos(); };
+    return unsubProfile;
   }, [user]);
 
   /* Mes recettes */
@@ -151,22 +124,6 @@ export function AppProvider({ children }) {
     });
     return unsub;
   }, [user, addToast]);
-
-  /* Flux public */
-  useEffect(() => {
-    if (!user) { setPublicRecipes([]); return; }
-    const q = query(collection(db, 'recipes'), where('visibility', '==', 'public'), orderBy('createdAt', 'asc'));
-    const unsub = onSnapshot(q, snap => {
-      setPublicRecipes(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, err => {
-      console.error(err);
-      addToast('Impossible de synchroniser le flux public.', 'error');
-    });
-    return unsub;
-  }, [user, addToast]);
-
-  const myFollowsMap = useMemo(() => Object.fromEntries(myFollows.map(f => [f.followingId, f.status])), [myFollows]);
-  const followingIds = useMemo(() => myFollows.filter(f => f.status === 'accepted').map(f => f.followingId), [myFollows]);
 
   /* Planning repas (partagé : PlanningPage + fiches recette) */
   useEffect(() => {
@@ -216,7 +173,6 @@ export function AppProvider({ children }) {
     return persistPlan(next);
   }, [persistPlan]);
 
-  const isAdmin = !!myProfile?.role && myProfile.role === 'admin';
   const isBanned = !!myProfile?.banned;
   const sportif = myProfile?.sportif || null;
 
@@ -237,7 +193,7 @@ export function AppProvider({ children }) {
       ownerIsPrivate: !!myProfile?.isPrivate,
       createdAt: serverTimestamp(),
     });
-    addToast('Recette ajoutée à l’Atelier', 'success');
+    addToast('Recette ajoutée à votre bibliothèque', 'success');
     return newRef.id;
   }, [user, myProfile, uploadPhoto, addToast]);
 
@@ -269,26 +225,6 @@ export function AppProvider({ children }) {
     } catch { addToast('Échec de la suppression', 'error'); return false; }
   }, [ourRecipes, user, addToast]);
 
-  const addToProfile = useCallback(async (recipe) => {
-    try {
-      const newRef = doc(collection(db, 'recipes'));
-      const { id, ownerId, ownerName, createdAt, copiedFrom, ...rest } = recipe;
-      await setDoc(newRef, {
-        ...rest,
-        visibility: 'private',
-        ownerId: user.uid,
-        ownerName: user.displayName,
-        copiedFrom: { id: recipe.id, ownerName: recipe.ownerName || null },
-        createdAt: serverTimestamp(),
-      });
-      addToast('Recette importée dans votre Atelier', 'success');
-      return newRef.id;
-    } catch {
-      addToast("Erreur d'importation", 'error');
-      return null;
-    }
-  }, [user, addToast]);
-
   /* ── Actions profil ─────────────────────────────────────────────────── */
   const updateMyProfile = useCallback(async (fields) => {
     await setDoc(doc(db, 'users', user.uid), fields, { merge: true });
@@ -301,27 +237,6 @@ export function AppProvider({ children }) {
     await updateDoc(doc(db, 'users', user.uid), { avatarURL: url });
     return url;
   }, [user]);
-
-  const togglePrivacy = useCallback(async (isPrivate) => {
-    await setDoc(doc(db, 'users', user.uid), { isPrivate }, { merge: true });
-    await propagatePrivacyToRecipes(user.uid, isPrivate);
-  }, [user]);
-
-  /* ── Admin ──────────────────────────────────────────────────────────── */
-  const banUser = useCallback(async (uid, banned) => {
-    await updateDoc(doc(db, 'users', uid), { banned });
-    addToast(banned ? 'Compte suspendu' : 'Compte réactivé', banned ? 'info' : 'success');
-  }, [addToast]);
-
-  const adminDeleteRecipe = useCallback(async (recipe) => {
-    if (!window.confirm(`Supprimer définitivement « ${recipe.name} » (modération) ?`)) return;
-    try {
-      await deleteDoc(doc(db, 'recipes', recipe.id));
-      if (recipe.photoURL) { try { await deleteObject(ref(storage, `photos/${recipe.ownerId}/${recipe.id}`)); } catch {} }
-      addToast('Recette supprimée', 'success');
-      return true;
-    } catch { addToast('Échec de la suppression', 'error'); return false; }
-  }, [addToast]);
 
   /* ── Mode sportif ──────────────────────────────────────────────────── */
   const updateSportif = useCallback(async (sportifData) => {
@@ -352,7 +267,6 @@ export function AppProvider({ children }) {
         ingredients: variant.ingredients || [],
         steps: variant.steps || [],
         notes: variant.notes || '',
-        visibility: 'private',
         photoURL: recipe.photoURL || null,
         ownerId: user.uid,
         ownerName: user.displayName,
@@ -360,7 +274,7 @@ export function AppProvider({ children }) {
         copiedFrom: { id: recipe.id, ownerName: recipe.ownerName || null, variant: true },
         createdAt: serverTimestamp(),
       });
-      addToast('Variante saine créée dans votre Atelier', 'success');
+      addToast('Variante saine créée dans votre bibliothèque', 'success');
       return newRef.id;
     } catch {
       addToast("Échec de la création de la variante", 'error');
@@ -380,15 +294,13 @@ export function AppProvider({ children }) {
     user, setUser,
     dark, setDark,
     toggleFavorite,
-    myRecipes: ourRecipes, publicRecipes, syncStatus,
+    myRecipes: ourRecipes, syncStatus,
     favIds, addToast, toasts,
     timerCtx,
-    myProfile, myFollowsMap, followingIds, myFollows,
-    incomingRequests, hasUnreadMsgs,
-    isAdmin, isBanned, sportif,
-    saveNewRecipe, updateRecipe, deleteRecipe, addToProfile,
-    uploadAvatar, updateMyProfile, togglePrivacy,
-    banUser, adminDeleteRecipe,
+    myProfile,
+    isBanned, sportif,
+    saveNewRecipe, updateRecipe, deleteRecipe,
+    uploadAvatar, updateMyProfile,
     updateSportif, saveEnrichedNutrition, clearNutrition, createHealthyVariant, logWeighIn,
     plan, addMealToPlan, updatePlanMeal, removePlanMeal,
     logoutUser,
