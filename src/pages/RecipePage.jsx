@@ -222,27 +222,19 @@ export default function RecipePage() {
         </div>
       </div>
 
-      {/* Hero */}
-      <div className={`recipe-hero ${recipe.photoURL ? 'recipe-hero--photo' : ''}`}>
-        {recipe.photoURL ? (
-          <img src={recipe.photoURL} alt={recipe.name} />
-        ) : (
-          <div className="recipe-hero__emoji" style={{ paddingTop: 'var(--space-l)' }}>{recipe.emoji || '🍽️'}</div>
-        )}
-        {recipe.photoURL && <div className="recipe-hero__scrim" />}
-        <div className="recipe-hero__content">
-          <div className="recipe-hero__cat">{recipe.cat}</div>
-          <h1 className="recipe-hero__name">{recipe.name}</h1>
-          <div className="recipe-meta">
-            {recipe.time != null && (
-              <span className="recipe-meta__item"><Icon name="clock" size={15} /> {formatTime(recipe.time)}</span>
-            )}
-            <span className="recipe-meta__item">{recipe.portions} pers.</span>
-            <span className="recipe-meta__item"><DiffDots diff={recipe.diff} /></span>
-            {n?.perServing?.protein > 0 && (
-              <span className="recipe-meta__item"><Icon name="flame" size={15} /> {n.perServing.protein} g prot.</span>
-            )}
-          </div>
+      {/* Titre */}
+      <div className="recipe-title">
+        <div className="eyebrow">{recipe.cat}</div>
+        <h1 className="recipe-title__name">{recipe.name}</h1>
+        <div className="recipe-meta">
+          {recipe.time != null && (
+            <span className="recipe-meta__item"><Icon name="clock" size={15} /> {formatTime(recipe.time)}</span>
+          )}
+          <span className="recipe-meta__item">{recipe.portions} pers.</span>
+          <span className="recipe-meta__item"><DiffDots diff={recipe.diff} /></span>
+          {n?.perServing?.protein > 0 && (
+            <span className="recipe-meta__item"><Icon name="flame" size={15} /> {n.perServing.protein} g prot.</span>
+          )}
         </div>
       </div>
 

@@ -2,12 +2,11 @@ import { useState } from "react";
 import { hasApiKey, extractRecipeFromText, extractRecipeFromImage, generateRecipe, fileToBase64 } from "../../lib/ai";
 import { useApp } from "../../context/AppContext";
 
-export default function AIPanel({ onResult, onUsePhotoAsIllustration }) {
+export default function AIPanel({ onResult }) {
   const { addToast } = useApp();
   const [mode, setMode] = useState('text');
   const [text, setText] = useState('');
   const [photoFile, setPhotoFile] = useState(null);
-  const [useAsIllo, setUseAsIllo] = useState(true);
   const [idea, setIdea] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -51,16 +50,10 @@ export default function AIPanel({ onResult, onUsePhotoAsIllustration }) {
       {mode === 'photo' && (
         <div>
           <input type="file" accept="image/*" onChange={e => setPhotoFile(e.target.files[0] || null)} style={{ fontSize: 'var(--step--1)', marginBottom: 'var(--space-2xs)' }} />
-          <label className="field__hint" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="checkbox" checked={useAsIllo} onChange={e => setUseAsIllo(e.target.checked)} />
-            Conserver comme photo d'illustration
-          </label>
           <button type="button" disabled={loading || !photoFile} className="btn btn--primary btn--block" style={{ marginTop: 'var(--space-2xs)' }}
             onClick={() => photoFile && run(async () => {
               const { base64, mediaType } = await fileToBase64(photoFile);
-              const result = await extractRecipeFromImage(base64, mediaType);
-              if (useAsIllo) onUsePhotoAsIllustration(photoFile);
-              return result;
+              return await extractRecipeFromImage(base64, mediaType);
             })}>
             {loading ? '⟳ Numérisation…' : "Analyser l'image et préremplir"}
           </button>

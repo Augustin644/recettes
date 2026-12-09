@@ -2,11 +2,11 @@
    Base crème chaude · surface blanche · encre quasi-noire · UN accent orangé.
    Ratio type : 1.250 (major third) · Espace : base 4px · Radius unique 16px. */
 
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
 
 :root {
   /* TYPE */
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-display: 'Lora', Georgia, 'Times New Roman', serif;
   --font-text: var(--font-display);
 
   --step--1: 0.8rem;

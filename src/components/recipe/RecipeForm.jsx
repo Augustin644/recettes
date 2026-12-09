@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CAT_LIST, RECIPE_TYPES } from "../../lib/constants";
 import { useApp } from "../../context/AppContext";
@@ -23,18 +23,8 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
   const [steps, setSteps] = useState(
     initial.steps?.length ? initial.steps : [{ text: '', timer: null }, { text: '', timer: null }]
   );
-  const [photoFile, setPhotoFile] = useState(null);
-  const [photoPreview, setPhotoPreview] = useState(initial.photoURL || null);
-  const [photoDeleted, setPhotoDeleted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [tags, setTags] = useState(Array.isArray(initial.tags) ? initial.tags : []);
-
-  useEffect(() => {
-    if (!photoFile) return;
-    const url = URL.createObjectURL(photoFile);
-    setPhotoPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photoFile]);
 
   const addIng = () => setIngs(p => [...p, { qty: '', name: '' }]);
   const rmIng = i => setIngs(p => p.filter((_, j) => j !== i));
@@ -67,8 +57,7 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
         ingredients: ings.filter(i => i.name.trim()),
         steps: steps.filter(s => s.text.trim()).map(s => ({ text: s.text.trim(), timer: s.timer || null })),
         notes: notes.trim(),
-        existingPhotoURL: photoDeleted ? null : (initial.photoURL || null),
-      }, photoFile);
+      });
       if (onClose) onClose();
       if (!recipeId && result) navigate(`/recette/${result}`);
     } catch (e) {
@@ -86,22 +75,7 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
         <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="x" size={16} /></button>
       </div>
 
-      <AIPanel onResult={applyAIResult} onUsePhotoAsIllustration={setPhotoFile} />
-
-      {/* Illustration */}
-      <div className="field">
-        <label className="field__label">Illustration</label>
-        {photoPreview ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-s)' }}>
-            <img src={photoPreview} alt="" style={{ width: 68, height: 68, objectFit: 'cover', borderRadius: 'var(--radius)', border: '2px solid var(--line)' }} />
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setPhotoFile(null); setPhotoPreview(null); setPhotoDeleted(true); }}>
-              Supprimer l'image
-            </button>
-          </div>
-        ) : (
-          <input type="file" accept="image/*" onChange={e => setPhotoFile(e.target.files[0] || null)} style={{ fontSize: 'var(--step--1)' }} />
-        )}
-      </div>
+      <AIPanel onResult={applyAIResult} />
 
       {/* Nom */}
       <div className="field">
