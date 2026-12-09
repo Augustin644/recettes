@@ -12,6 +12,7 @@ import CookingMode from "../components/recipe/CookingMode";
 import AddToPlanSheet from "../components/planning/AddToPlanSheet";
 import DiffDots from "../components/ui/DiffDots";
 import EmptyState from "../components/ui/EmptyState";
+import Icon from "../components/ui/Icon";
 
 export default function RecipePage() {
   const { id } = useParams();
@@ -32,6 +33,7 @@ export default function RecipePage() {
   const [showCooking, setShowCooking] = useState(false);
   const [enriching, setEnriching] = useState(false);
   const [showNutriManual, setShowNutriManual] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [nutriForm, setNutriForm] = useState({ kcal: '', protein: '', carbs: '', fat: '' });
 
   useEffect(() => {
@@ -68,6 +70,7 @@ export default function RecipePage() {
   };
 
   const handleExport = async () => {
+    setMenuOpen(false);
     setExporting(true);
     try { await exportRecipeToPDF(recipe); }
     catch (e) { alert("Erreur lors de la génération PDF : " + e.message); }
@@ -76,6 +79,7 @@ export default function RecipePage() {
 
   /* ── Enrichissement ────────────────────────────────────────────────── */
   const doEnrich = async () => {
+    setMenuOpen(false);
     setEnriching(true);
     try {
       const raw = await enrichRecipeNutrition(recipe);
@@ -118,6 +122,7 @@ export default function RecipePage() {
   };
 
   const doCreateFullVariant = async () => {
+    setMenuOpen(false);
     if (!n?.adaptations?.length) return;
     const newId = await createHealthyVariant(recipe, n.adaptations);
     if (newId) navigate(`/recette/${newId}`);
@@ -150,18 +155,75 @@ export default function RecipePage() {
   }
 
   const handleDelete = async () => {
+    setMenuOpen(false);
+    if (!window.confirm(`Supprimer « ${recipe.name} » ?`)) return;
     const ok = await deleteRecipe(recipe.id, recipe.ownerId);
     if (ok) navigate('/');
   };
 
   const tone = n?.healthScore != null ? healthTone(n.healthScore) : null;
+  const scaledIngredients = (recipe.ingredients || []).map(ing => ({ ...ing, qty: fmtQty(ing.qty) }));
 
   return (
     <div className="app-main" style={{ maxWidth: 680 }}>
-      <button className="icon-btn icon-btn--ghost" style={{ marginBottom: 'var(--space-xs)' }} onClick={() => navigate(-1)} aria-label="Retour">← Retour</button>
+      {/* Barre haute : retour + actions */}
+      <div className="recipe-topbar">
+        <button className="icon-btn icon-btn--ghost" onClick={() => navigate(-1)} aria-label="Retour">
+          <Icon name="arrowLeft" size={20} />
+        </button>
+        <div className="recipe-topbar__menu">
+          <button
+            className="icon-btn icon-btn--ghost"
+            onClick={() => setMenuOpen(v => !v)}
+            aria-label="Plus d'actions"
+            aria-expanded={menuOpen}
+          >
+            <Icon name="dots" size={20} />
+          </button>
+          {menuOpen && (
+            <>
+              <div className="menu-scrim" onClick={() => setMenuOpen(false)} />
+              <div className="recipe-menu" role="menu">
+                <button role="menuitem" onClick={() => { toggleFavorite(recipe.id); setMenuOpen(false); }}>
+                  <Icon name="heart" size={17} fill={isFav ? 'currentColor' : 'none'} />
+                  {isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                </button>
+                <button role="menuitem" onClick={() => { setMenuOpen(false); setShowPlanSheet(true); }}>
+                  <Icon name="calendar" size={17} /> Ajouter au planning
+                </button>
+                <button role="menuitem" onClick={handleExport} disabled={exporting}>
+                  <Icon name="download" size={17} /> {exporting ? 'Export en cours…' : 'Exporter en PDF'}
+                </button>
+                {isOwner && (
+                  <>
+                    <div className="recipe-menu__sep" />
+                    <button role="menuitem" onClick={() => { setMenuOpen(false); setEditing(true); navigate(`/recette/${recipe.id}?edit=1`, { replace: true }); }}>
+                      <Icon name="pencil" size={17} /> Modifier la recette
+                    </button>
+                    {n?.adaptations?.length > 0 && (
+                      <button role="menuitem" onClick={doCreateFullVariant}>
+                        <Icon name="sparkles" size={17} /> Améliorer (variante saine)
+                      </button>
+                    )}
+                    {!n && hasApiKey() && (
+                      <button role="menuitem" onClick={doEnrich} disabled={enriching}>
+                        <Icon name="sparkles" size={17} /> {enriching ? 'Analyse en cours…' : 'Améliorer (analyse IA)'}
+                      </button>
+                    )}
+                    <div className="recipe-menu__sep" />
+                    <button role="menuitem" className="recipe-menu__danger" onClick={handleDelete}>
+                      <Icon name="trash" size={17} /> Supprimer
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
       {/* Hero */}
-      <div className="recipe-hero">
+      <div className={`recipe-hero ${recipe.photoURL ? 'recipe-hero--photo' : ''}`}>
         {recipe.photoURL ? (
           <img src={recipe.photoURL} alt={recipe.name} />
         ) : (
@@ -171,11 +233,15 @@ export default function RecipePage() {
         <div className="recipe-hero__content">
           <div className="recipe-hero__cat">{recipe.cat}</div>
           <h1 className="recipe-hero__name">{recipe.name}</h1>
-          <div className="recipe-hero__meta">
-            {recipe.time != null && <span className="meta-pill">⏱ {formatTime(recipe.time)}</span>}
-            <span className="meta-pill">{recipe.portions} pers.</span>
-            <span className="meta-pill"><DiffDots diff={recipe.diff} /></span>
-            {n?.perServing?.protein > 0 && <span className="meta-pill">💪 {n.perServing.protein} g protéines</span>}
+          <div className="recipe-meta">
+            {recipe.time != null && (
+              <span className="recipe-meta__item"><Icon name="clock" size={15} /> {formatTime(recipe.time)}</span>
+            )}
+            <span className="recipe-meta__item">{recipe.portions} pers.</span>
+            <span className="recipe-meta__item"><DiffDots diff={recipe.diff} /></span>
+            {n?.perServing?.protein > 0 && (
+              <span className="recipe-meta__item"><Icon name="flame" size={15} /> {n.perServing.protein} g prot.</span>
+            )}
           </div>
         </div>
       </div>
@@ -187,38 +253,22 @@ export default function RecipePage() {
         onClick={() => setShowCooking(true)}
         disabled={!hasSteps}
       >
-        ▶ Lancer la recette
+        <Icon name="play" size={18} fill="currentColor" stroke={0} /> Lancer la recette
       </button>
 
-      {/* Barre d'actions */}
-      <div style={{ display: 'flex', gap: 'var(--space-xs)', flexWrap: 'wrap', marginTop: 'var(--space-xs)' }}>
-        <button className={`btn ${isFav ? '' : 'btn--secondary'}`} onClick={() => toggleFavorite(recipe.id)}>
-          {isFav ? '❤️ Retirer des favoris' : '🤍 Favori'}
-        </button>
-        <button className="btn btn--secondary" onClick={() => setShowPlanSheet(true)}>📅 Planning</button>
-        <button className="btn btn--secondary" disabled={exporting} onClick={handleExport}>{exporting ? '⟳ PDF…' : '📄 Exporter PDF'}</button>
-        {isOwner && (
-          <>
-            <button className="btn btn--secondary" onClick={() => { setEditing(true); navigate(`/recette/${recipe.id}?edit=1`, { replace: true }); }}>✏️ Éditer</button>
-            <button className="btn btn--danger" onClick={handleDelete} aria-label="Supprimer">🗑</button>
-          </>
-        )}
-      </div>
-
       {/* ── Nutrition ─────────────────────────────────────────────────── */}
-      <div className="nutrition-card" style={{ marginTop: 'var(--space-l)' }}>
+      <div className="nutrition-card" style={{ marginTop: 'var(--space-m)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-xs)' }}>
           <div className="section-title" style={{ margin: 0 }}>Valeurs nutritionnelles</div>
-          {isOwner && (
-            <div style={{ display: 'flex', gap: 'var(--space-2xs)' }}>
-              {!n && <button className="btn btn--primary btn--sm" disabled={enriching} onClick={doEnrich}>{enriching ? '⟳ IA…' : '⚡ Enrichir (IA)'}</button>}
-              {n && n.source !== 'manual' && <button className="btn btn--ghost btn--sm" onClick={doClearNutri} title="Retirer l'enrichissement">🗑</button>}
-            </div>
+          {isOwner && n && n.source !== 'manual' && (
+            <button className="btn btn--ghost btn--sm" onClick={doClearNutri} title="Retirer l'enrichissement">
+              <Icon name="trash" size={15} />
+            </button>
           )}
         </div>
 
         {!n ? (
-          <div className="sportif-cta" style={{ padding: 'var(--space-s)' }}>
+          <div className="nutrition-empty">
             <span>
               {isOwner
                 ? (hasApiKey() ? 'Enrichissez cette fiche pour calculer les macros et le score santé.' : 'Ajoutez les valeurs nutritionnelles manuellement pour activer le suivi.')
@@ -226,27 +276,27 @@ export default function RecipePage() {
             </span>
             {isOwner && (
               <button className="btn btn--secondary btn--sm" onClick={() => hasApiKey() ? doEnrich() : setShowNutriManual(true)}>
-                {hasApiKey() ? '⚡ Enrichir (IA)' : '✎ Saisie manuelle'}
+                <Icon name="sparkles" size={15} /> {hasApiKey() ? 'Enrichir (IA)' : 'Saisie manuelle'}
               </button>
             )}
           </div>
         ) : (
           <>
-            <div className="macro-chips" style={{ marginTop: 'var(--space-s)', flexWrap: 'wrap', gap: 'var(--space-2xs)' }}>
-              <span className="macro-chip" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', fontWeight: 800, fontSize: 'var(--step-1)' }}>
-                🔥 {n.perServing.kcal} kcal
-              </span>
-              <span className="macro-chip" style={{ background: 'var(--success-soft)', color: 'var(--success)' }}>
-                🟣 Protéines {n.perServing.protein} g
-              </span>
-              <span className="macro-chip" style={{ background: 'var(--info-soft)', color: 'var(--info)' }}>
-                🔵 Glucides {n.perServing.carbs} g
-              </span>
-              <span className="macro-chip" style={{ background: 'var(--warn-soft)', color: 'var(--warn)' }}>
-                🟡 Lipides {n.perServing.fat} g
-              </span>
+            <div className="macro-row">
+              <div className="macro-stat">
+                <b>{n.perServing.kcal}</b><span>kcal</span>
+              </div>
+              <div className="macro-stat">
+                <b>{n.perServing.protein} g</b><span>protéines</span>
+              </div>
+              <div className="macro-stat">
+                <b>{n.perServing.carbs} g</b><span>glucides</span>
+              </div>
+              <div className="macro-stat">
+                <b>{n.perServing.fat} g</b><span>lipides</span>
+              </div>
             </div>
-            <p style={{ fontSize: 'var(--step--1)', color: 'var(--ink-3)', marginTop: 'var(--space-2xs)' }}>
+            <p className="macro-note">
               Par portion de {recipe.portions} ·{' '}
               {n.per100g && `100 g : ${n.per100g.kcal} kcal · P${n.per100g.protein} · G${n.per100g.carbs} · L${n.per100g.fat} · `}
               {n.source === 'ai' ? 'Estimé par IA' : 'Saisi manuellement'}
@@ -275,28 +325,27 @@ export default function RecipePage() {
                 <div className="eyebrow">Adaptations saines proposées</div>
                 {n.adaptations.map((a, i) => (
                   <div key={i} className="adapt-row">
-                    <span className="adapt-row__arrow">❌</span>
                     <span className="adapt-row__from">{a.from}</span>
-                    <span className="adapt-row__arrow">→</span>
+                    <Icon name="arrowRight" size={14} />
                     <span className="adapt-row__to">{a.to}</span>
                     {a.reason && <span className="adapt-row__reason">{a.reason}</span>}
                     {isOwner && (
                       <button className="btn btn--ghost btn--sm" style={{ marginLeft: 'auto' }} onClick={() => doCreateVariant(a)} title="Créer la variante">
-                        ＋
+                        <Icon name="plus" size={15} />
                       </button>
                     )}
                   </div>
                 ))}
                 {isOwner && (
                   <button className="btn btn--secondary btn--sm" style={{ marginTop: 'var(--space-xs)' }} onClick={doCreateFullVariant}>
-                    🥗 Créer la variante saine complète
+                    <Icon name="leaf" size={15} /> Créer la variante saine complète
                   </button>
                 )}
               </div>
             )}
             {isOwner && (
               <button className="btn btn--ghost btn--sm" style={{ marginTop: 'var(--space-s)' }} onClick={() => { setNutriForm({ kcal: n.perServing.kcal || '', protein: n.perServing.protein || '', carbs: n.perServing.carbs || '', fat: n.perServing.fat || '' }); setShowNutriManual(true); }}>
-                ✎ Modifier les macros
+                <Icon name="pencil" size={15} /> Modifier les macros
               </button>
             )}
           </>
@@ -309,8 +358,8 @@ export default function RecipePage() {
           <div className="sheet" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
             <div className="sheet__grab" />
             <div className="sheet__head">
-              <div className="page-title" style={{ fontSize: 'var(--step-2)' }}>📊 Macros / portion</div>
-              <button className="icon-btn" onClick={() => setShowNutriManual(false)}>✕</button>
+              <div className="page-title" style={{ fontSize: 'var(--step-2)' }}>Macros / portion</div>
+              <button className="icon-btn" onClick={() => setShowNutriManual(false)} aria-label="Fermer"><Icon name="x" size={16} /></button>
             </div>
             <div className="sheet__body">
               <div className="macro-inputs">
@@ -328,9 +377,9 @@ export default function RecipePage() {
       {/* Proportions */}
       <div className="portions-stepper" style={{ marginTop: 'var(--space-m)' }}>
         <span style={{ color: 'var(--ink-2)', fontSize: 'var(--step--1)', flex: 1, fontWeight: 500 }}>Proportions</span>
-        <button className="stepper-btn" onClick={() => changeMult(-1)}>−</button>
+        <button className="stepper-btn" onClick={() => changeMult(-1)} aria-label="Moins de portions">−</button>
         <span className="stepper-value">{portions}</span>
-        <button className="stepper-btn" onClick={() => changeMult(1)}>+</button>
+        <button className="stepper-btn" onClick={() => changeMult(1)} aria-label="Plus de portions">+</button>
       </div>
 
       {/* Ingrédients & étapes */}
@@ -355,7 +404,7 @@ export default function RecipePage() {
               <p className="step-card__text">{s.text}</p>
               {s.timer && (
                 <button className="timer-trigger" onClick={() => timerCtx.start(s.timer, `Étape ${i + 1} — ${recipe.name}`)}>
-                  ⏱ Lancer le minuteur ({Math.floor(s.timer / 60)}m {String(s.timer % 60).padStart(2, '0')}s)
+                  <Icon name="timer" size={15} /> Lancer le minuteur ({Math.floor(s.timer / 60)}m {String(s.timer % 60).padStart(2, '0')}s)
                 </button>
               )}
             </div>
@@ -391,7 +440,14 @@ export default function RecipePage() {
         />
       )}
 
-      {showCooking && <CookingMode recipe={recipe} onClose={() => setShowCooking(false)} />}
+      {showCooking && (
+        <CookingMode
+          recipe={recipe}
+          ingredients={scaledIngredients}
+          portions={portions}
+          onClose={() => setShowCooking(false)}
+        />
+      )}
     </div>
   );
 }

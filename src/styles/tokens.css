@@ -28,17 +28,17 @@
   --space-2xl: 4.5rem;
 
   /* COLOR — light */
-  --bg: #F7F6F2;
-  --surface: #FFFFFF;
-  --surface-2: #EFEDE7;
-  --ink: #1C1A17;
-  --ink-2: #5F5A51;
-  --ink-3: #756E63;
-  --line: #E7E3DA;
+  --bg: #F6F2E9;
+  --surface: #FFFDF8;
+  --surface-2: #EFE9DC;
+  --ink: #211D17;
+  --ink-2: #5C564C;
+  --ink-3: #7A7265;
+  --line: #E6DFD0;
   --accent: #FF5A36;
   --accent-strong: #E34A24;
   --accent-ink: #B23D22;
-  --accent-soft: #FFEDE6;
+  --accent-soft: #FFEDE5;
   --on-accent: #FFFFFF;
   --danger: #E4362A;
   --success: #23A566;
@@ -50,9 +50,10 @@
 
   /* FORM */
   --radius: 16px;
+  --radius-s: 10px;
   --radius-pill: 999px;
-  --shadow-near: 0 2px 8px rgba(28, 26, 23, 0.08);
-  --shadow-far: 0 18px 48px rgba(28, 26, 23, 0.18);
+  --shadow-near: 0 1px 3px rgba(33, 29, 23, 0.06), 0 4px 10px rgba(33, 29, 23, 0.05);
+  --shadow-far: 0 12px 36px rgba(33, 29, 23, 0.16);
 
   /* MOTION */
   --dur-fast: 140ms;

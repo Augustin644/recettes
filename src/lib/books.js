@@ -11,15 +11,15 @@ export const proteinOf = (recipe) => {
 };
 
 export const BOOKS = [
-  { id: "toutes", label: "Toutes les recettes", emoji: "📚", color: "var(--accent)", kind: "all" },
-  { id: "plats", label: "Plats", emoji: "🍲", color: catColor("Plats"), kind: "cat", cat: "Plats" },
-  { id: "entrees", label: "Entrées", emoji: "🥗", color: catColor("Entrées"), kind: "cat", cat: "Entrées" },
-  { id: "desserts", label: "Desserts", emoji: "🍰", color: catColor("Desserts"), kind: "cat", cat: "Desserts" },
-  { id: "boulangerie", label: "Boulangerie", emoji: "🥖", color: catColor("Boulangerie"), kind: "cat", cat: "Boulangerie" },
-  { id: "boissons", label: "Boissons", emoji: "🥤", color: catColor("Boissons"), kind: "cat", cat: "Boissons" },
-  { id: "condiments", label: "Sauces & Condiments", emoji: "🫙", color: catColor("Sauces & Condiments"), kind: "cat", cat: "Sauces & Condiments" },
-  { id: "sportif", label: "Sportif", emoji: "💪", color: "var(--success)", kind: "sportif" },
-  { id: "autre", label: "Autre", emoji: "🍽️", color: catColor("Autre"), kind: "cat", cat: "Autre" },
+  { id: "toutes", label: "Toutes les recettes", icon: "book", color: "var(--accent)", kind: "all" },
+  { id: "plats", label: "Plats", icon: "pot", color: catColor("Plats"), kind: "cat", cat: "Plats" },
+  { id: "entrees", label: "Entrées", icon: "salad", color: catColor("Entrées"), kind: "cat", cat: "Entrées" },
+  { id: "desserts", label: "Desserts", icon: "cake", color: catColor("Desserts"), kind: "cat", cat: "Desserts" },
+  { id: "boulangerie", label: "Boulangerie", icon: "bread", color: catColor("Boulangerie"), kind: "cat", cat: "Boulangerie" },
+  { id: "boissons", label: "Boissons", icon: "cup", color: catColor("Boissons"), kind: "cat", cat: "Boissons" },
+  { id: "condiments", label: "Sauces & Condiments", icon: "jar", color: catColor("Sauces & Condiments"), kind: "cat", cat: "Sauces & Condiments" },
+  { id: "sportif", label: "Sportif", icon: "dumbbell", color: "var(--success)", kind: "sportif" },
+  { id: "autre", label: "Autre", icon: "plate", color: catColor("Autre"), kind: "cat", cat: "Autre" },
 ];
 
 export const getBook = (id) => BOOKS.find((b) => b.id === id) || null;

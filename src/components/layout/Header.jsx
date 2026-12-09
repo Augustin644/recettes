@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 import Avatar from "../ui/Avatar";
+import Icon from "../ui/Icon";
 
 export default function Header() {
   const { user, dark, setDark } = useApp();
@@ -16,7 +17,7 @@ export default function Header() {
 
         <div className="header-actions">
           <button className="icon-btn icon-btn--ghost" onClick={() => setDark(d => !d)} aria-label="Changer de thème">
-            {dark ? '☀️' : '🌙'}
+            <Icon name={dark ? 'sun' : 'moon'} size={20} />
           </button>
           <button className="icon-btn icon-btn--ghost" onClick={() => navigate('/profil')} aria-label="Mon profil" style={{ padding: 0 }}>
             <Avatar name={user.displayName} size={36} />

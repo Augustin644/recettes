@@ -4,6 +4,7 @@ import { useApp } from "../context/AppContext";
 import { getBook, recipesForBook, sortRecipes, SORTS } from "../lib/books";
 import RecipeList from "../components/recipe/RecipeList";
 import EmptyState from "../components/ui/EmptyState";
+import Icon from "../components/ui/Icon";
 
 export default function BookPage() {
   const { bookId } = useParams();
@@ -43,10 +44,10 @@ export default function BookPage() {
 
   return (
     <div className="app-main" style={{ maxWidth: 820 }}>
-      <button className="icon-btn icon-btn--ghost" onClick={() => navigate(-1)} aria-label="Retour" style={{ marginTop: "var(--space-xs)" }}>← Bibliothèque</button>
+      <button className="icon-btn icon-btn--ghost" onClick={() => navigate(-1)} aria-label="Retour" style={{ marginTop: "var(--space-xs)" }}><Icon name="arrowLeft" size={18} /> Bibliothèque</button>
 
       <div className="book-title-row">
-        <span className="book-title-row__emoji" style={{ "--book": book.color }}>{book.emoji}</span>
+        <span className="book-title-row__emoji" style={{ "--book": book.color }}><Icon name={book.icon} size={26} /></span>
         <div>
           <h1 className="book-title-row__name">{book.label}</h1>
           <p className="book-title-row__count">
@@ -88,7 +89,7 @@ export default function BookPage() {
 
       {base.length === 0 ? (
         <EmptyState
-          emoji={book.emoji}
+          icon={book.icon}
           title="Ce livre est vide"
           text={
             book.kind === "sportif"

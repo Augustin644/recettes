@@ -3,6 +3,7 @@ import DiffDots from "../ui/DiffDots";
 import { formatTime } from "../../lib/constants";
 import { proteinOf } from "../../lib/books";
 import { useApp } from "../../context/AppContext";
+import Icon from "../ui/Icon";
 
 export default function RecipeList({ recipes }) {
   const { favIds, toggleFavorite } = useApp();
@@ -37,12 +38,12 @@ export default function RecipeList({ recipes }) {
             </Link>
             <button
               type="button"
-              className="recipe-row__fav"
+              className={`recipe-row__fav ${isFav ? "on" : ""}`}
               aria-label={isFav ? "Retirer des favoris" : "Ajouter aux favoris"}
               aria-pressed={isFav}
               onClick={() => toggleFavorite(r.id)}
             >
-              {isFav ? "❤️" : "🤍"}
+              <Icon name="heart" size={18} fill={isFav ? "currentColor" : "none"} />
             </button>
           </div>
         );

@@ -39,7 +39,7 @@
   flex-direction: column;
   gap: var(--space-2xs);
   min-height: 152px;
-  padding: var(--space-s) var(--space-s) var(--space-s) calc(var(--space-s) + 6px);
+  padding: var(--space-s);
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -55,7 +55,7 @@
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 7px;
+  width: 4px;
   background: var(--book, var(--accent));
 }
 
@@ -67,7 +67,12 @@
 
 .book-card:active { transform: translateY(-1px) scale(0.99); }
 
-.book-card__emoji { font-size: var(--step-2); line-height: 1; }
+.book-card__icon {
+  display: flex;
+  align-items: center;
+  color: var(--book, var(--accent));
+  line-height: 1;
+}
 
 .book-card__title {
   font-family: var(--font-display);
@@ -94,7 +99,7 @@
 }
 
 .book-card--new::before { display: none; }
-.book-card--new .book-card__emoji { color: var(--accent); }
+.book-card--new .book-card__icon { color: var(--accent); }
 
 /* Raccourcis secondaires */
 .tools-row {
@@ -138,9 +143,9 @@
   width: 52px;
   height: 52px;
   flex: none;
-  font-size: var(--step-2);
+  color: var(--book, var(--accent));
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--book, var(--accent)) 16%, var(--surface));
+  background: color-mix(in srgb, var(--book, var(--accent)) 12%, var(--surface));
 }
 
 .book-title-row__name {
@@ -286,6 +291,7 @@
 
 .recipe-row__fav:hover { background: var(--surface-2); }
 .recipe-row__fav:active { transform: scale(0.86); }
+.recipe-row__fav.on { color: var(--accent); }
 
 /* ── Mode cuisson plein écran ────────────────────────────────────────────── */
 .cooking {
@@ -329,8 +335,8 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  font-size: var(--step-1);
   cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
   transition: background var(--dur) var(--ease);
 }
 
@@ -474,8 +480,8 @@
 @media (max-width: 560px) {
   .library-hero__title { font-size: var(--step-3); }
   .bookshelf { grid-template-columns: repeat(2, 1fr); gap: var(--space-xs); }
-  .book-card { min-height: 128px; padding: var(--space-s); padding-left: calc(var(--space-s) + 4px); }
-  .book-card::before { width: 5px; }
+  .book-card { min-height: 128px; padding: var(--space-s); }
+  .book-card::before { width: 3px; }
   .book-card__title { font-size: var(--step-0); }
   .book-title-row__name { font-size: var(--step-2); }
   .recipe-row { grid-template-columns: 1.4rem 1fr auto; gap: var(--space-2xs); }
@@ -490,3 +496,59 @@
 @media (prefers-reduced-motion: reduce) {
   .cooking, .cooking__step { animation: none; }
 }
+
+/* ── Ingrédients dosés à chaque étape du mode cuisson ───────────────────── */
+.step-ing {
+  width: 100%;
+  max-width: 560px;
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.step-ing__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-2xs) var(--space-xs);
+  border-bottom: 1px solid var(--line);
+}
+
+.step-ing__label {
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.step-ing__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: var(--step--1);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.step-ing__list { list-style: none; max-height: 180px; overflow-y: auto; }
+
+.step-ing__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-2xs) var(--space-xs);
+  font-size: var(--step-0);
+}
+
+.step-ing__item + .step-ing__item { border-top: 1px dashed var(--line); }
+.step-ing__qty { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+.step-ing__name { color: var(--ink); text-align: right; }
