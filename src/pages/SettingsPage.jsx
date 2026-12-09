@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getApiKey, setApiKey } from "../lib/ai";
 import { changePassword } from "../lib/firebase";
 import { useApp } from "../context/AppContext";
+import Icon from "../components/ui/Icon";
 
 function SettingsGroup({ label, children }) {
   return (
@@ -72,9 +73,9 @@ export default function SettingsPage() {
         </div>
         {sportif?.active && (
           <button className="settings-row" onClick={() => navigate('/sportif')}>
-            <span className="settings-row__icon settings-row__icon--green">🏋️</span>
+            <span className="settings-row__icon settings-row__icon--green"><Icon name="dumbbell" size={16} /></span>
             <span className="settings-row__label">Mes objectifs & statistiques</span>
-            <span className="settings-row__hint">›</span>
+            <span className="settings-row__hint"><Icon name="chevronRight" size={14} /></span>
           </button>
         )}
       </SettingsGroup>
@@ -88,7 +89,7 @@ export default function SettingsPage() {
               <input className="input" type="password" value={newPwd} onChange={e => setNewPwd(e.target.value)} placeholder="Nouveau mot de passe (6 caractères min.)" autoComplete="new-password" />
               <input className="input" type="password" value={pwd2} onChange={e => setPwd2(e.target.value)} placeholder="Confirmer le nouveau mot de passe" autoComplete="new-password" />
               <button className="btn btn--primary" disabled={pwdBusy || !curPwd || !newPwd} onClick={doChangePassword}>
-                {pwdBusy ? '⟳…' : 'Mettre à jour le mot de passe'}
+                {pwdBusy ? 'Mise à jour…' : 'Mettre à jour le mot de passe'}
               </button>
             </div>
           </div>
@@ -107,14 +108,14 @@ export default function SettingsPage() {
 
       <SettingsGroup label="Raccourcis">
         <button className="settings-row" onClick={() => navigate('/profil')}>
-          <span className="settings-row__icon">👤</span>
+          <span className="settings-row__icon"><Icon name="user" size={16} /></span>
           <span className="settings-row__label">Modifier mon profil</span>
-          <span className="settings-row__hint">›</span>
+          <span className="settings-row__hint"><Icon name="chevronRight" size={14} /></span>
         </button>
         <button className="settings-row" onClick={() => navigate('/')}>
-          <span className="settings-row__icon">📚</span>
+          <span className="settings-row__icon"><Icon name="book" size={16} /></span>
           <span className="settings-row__label">Ma bibliothèque</span>
-          <span className="settings-row__hint">›</span>
+          <span className="settings-row__hint"><Icon name="chevronRight" size={14} /></span>
         </button>
       </SettingsGroup>
     </div>

@@ -22,7 +22,23 @@ export const BOOKS = [
   { id: "autre", label: "Autre", icon: "plate", color: catColor("Autre"), kind: "cat", cat: "Autre" },
 ];
 
-export const getBook = (id) => BOOKS.find((b) => b.id === id) || null;
+/* Icônes et couleurs proposées à la création d'un livre personnalisé */
+export const BOOK_ICONS = ["book", "pot", "salad", "cake", "bread", "cup", "jar", "dumbbell", "plate", "leaf", "heart", "flame"];
+export const BOOK_COLORS = ["#FF5A36", "#3DA5D9", "#33A16B", "#C9518B", "#C98A2C", "#7C6AE8", "#6E6E73"];
+
+export const customToBook = (b) => ({
+  id: b.id,
+  label: b.label,
+  icon: b.icon || "book",
+  color: b.color || "var(--accent)",
+  kind: "cat",
+  cat: b.label,
+  custom: true,
+});
+
+export const allBooks = (customBooks = []) => [...BOOKS, ...customBooks.map(customToBook)];
+
+export const getBook = (id, customBooks = []) => allBooks(customBooks).find((b) => b.id === id) || null;
 
 export const recipesForBook = (recipes, book) => {
   if (!book) return [];

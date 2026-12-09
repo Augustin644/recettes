@@ -230,6 +230,19 @@ export function AppProvider({ children }) {
     await setDoc(doc(db, 'users', user.uid), fields, { merge: true });
   }, [user]);
 
+  /* ── Livres personnalisés ──────────────────────────────────────────── */
+  const myBooks = Array.isArray(myProfile?.books) ? myProfile.books : [];
+
+  const addBook = useCallback(async (book) => {
+    await updateDoc(doc(db, 'users', user.uid), { books: [...(myProfile?.books || []), book] });
+    addToast(`Livre « ${book.label} » créé`, 'success');
+  }, [user, myProfile, addToast]);
+
+  const removeBook = useCallback(async (bookId) => {
+    await updateDoc(doc(db, 'users', user.uid), { books: (myProfile?.books || []).filter(b => b.id !== bookId) });
+    addToast('Livre supprimé', 'info');
+  }, [user, myProfile, addToast]);
+
   const uploadAvatar = useCallback(async (file) => {
     const sRef = ref(storage, `avatars/${user.uid}`);
     await uploadBytes(sRef, file);
@@ -300,7 +313,7 @@ export function AppProvider({ children }) {
     myProfile,
     isBanned, sportif,
     saveNewRecipe, updateRecipe, deleteRecipe,
-    uploadAvatar, updateMyProfile,
+    uploadAvatar, updateMyProfile, myBooks, addBook, removeBook,
     updateSportif, saveEnrichedNutrition, clearNutrition, createHealthyVariant, logWeighIn,
     plan, addMealToPlan, updatePlanMeal, removePlanMeal,
     logoutUser,

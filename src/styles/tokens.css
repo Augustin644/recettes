@@ -7,7 +7,7 @@
 :root {
   /* TYPE */
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-text: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  --font-text: var(--font-display);
 
   --step--1: 0.8rem;
   --step-0: 1rem;

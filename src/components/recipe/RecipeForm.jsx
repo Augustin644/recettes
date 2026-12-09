@@ -1,10 +1,15 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { CAT_LIST, RECIPE_TYPES } from "../../lib/constants";
+import { useApp } from "../../context/AppContext";
 import AIPanel from "./AIPanel";
+import Icon from "../ui/Icon";
 
 export default function RecipeForm({ initial = {}, title = "Nouvelle recette", recipeId, onSave, onClose }) {
   const navigate = useNavigate();
+  const { myProfile } = useApp();
+  const customCats = (myProfile?.books || []).map(b => b.label);
+  const catOptions = [...CAT_LIST, ...customCats.filter(c => !CAT_LIST.includes(c))];
   const [name, setName] = useState(initial.name || '');
   const [cat, setCat] = useState(initial.cat || 'Desserts');
   const [emoji, setEmoji] = useState(initial.emoji || '');
@@ -41,7 +46,7 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
 
   const applyAIResult = (r) => {
     if (r.name) setName(r.name);
-    if (r.cat && CAT_LIST.includes(r.cat)) setCat(r.cat); else if (r.cat) setCat('Autre');
+    if (r.cat && catOptions.includes(r.cat)) setCat(r.cat); else if (r.cat) setCat('Autre');
     if (r.emoji) setEmoji(r.emoji);
     if (r.portions) setPortions(r.portions);
     setTime(r.time != null ? String(r.time) : '');
@@ -78,7 +83,7 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
           <div className="eyebrow">Fiche recette</div>
           <h1 className="page-title">{title}</h1>
         </div>
-        <button className="icon-btn" onClick={onClose} aria-label="Fermer">✕</button>
+        <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="x" size={16} /></button>
       </div>
 
       <AIPanel onResult={applyAIResult} onUsePhotoAsIllustration={setPhotoFile} />
@@ -108,7 +113,7 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
         <div className="field">
           <label className="field__label">Catégorie</label>
           <select className="select" value={cat} onChange={e => setCat(e.target.value)}>
-            {CAT_LIST.map(c => <option key={c}>{c}</option>)}
+            {catOptions.map(c => <option key={c}>{c}</option>)}
           </select>
         </div>
         <div className="field">
@@ -192,7 +197,7 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
       <div style={{ display: 'flex', gap: 'var(--space-xs)', justifyContent: 'flex-end' }}>
         <button className="btn btn--secondary" onClick={onClose}>Annuler</button>
         <button className="btn btn--primary" disabled={saving} onClick={handleSave}>
-          {saving ? '⟳ Enregistrement…' : 'Enregistrer la fiche'}
+          {saving ? 'Enregistrement…' : 'Enregistrer la fiche'}
         </button>
       </div>
     </div>

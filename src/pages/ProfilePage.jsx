@@ -2,6 +2,7 @@
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import Avatar from "../components/ui/Avatar";
+import Icon from "../components/ui/Icon";
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -37,10 +38,10 @@ export default function ProfilePage() {
   };
 
   const syncPill = syncStatus === 'synced'
-    ? <span className="sync-pill sync-pill--ok">✓ Synchronisé</span>
+    ? <span className="sync-pill sync-pill--ok"><Icon name="check" size={13} /> Synchronisé</span>
     : syncStatus === 'error'
-      ? <span className="sync-pill sync-pill--err">⚠ Déconnecté</span>
-      : <span className="sync-pill sync-pill--loading">⟳ Liaison…</span>;
+      ? <span className="sync-pill sync-pill--err"><Icon name="x" size={13} /> Déconnecté</span>
+      : <span className="sync-pill sync-pill--loading"><Icon name="clock" size={13} /> Liaison…</span>;
 
   return (
     <div className="app-main" style={{ maxWidth: 680 }}>
@@ -57,7 +58,7 @@ export default function ProfilePage() {
             <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
               <button className="btn btn--secondary" style={{ flex: 1 }} onClick={() => setEditing(false)}>Annuler</button>
               <button className="btn btn--primary" style={{ flex: 1 }} disabled={saving} onClick={saveIdentity}>
-                {saving ? '⟳…' : 'Enregistrer'}
+                {saving ? 'Enregistrement…' : 'Enregistrer'}
               </button>
             </div>
           </div>
@@ -66,7 +67,9 @@ export default function ProfilePage() {
             <h1 className="profile-hero__name">{myProfile?.displayName || user.displayName}</h1>
             {myProfile?.bio && <p className="profile-hero__bio">{myProfile.bio}</p>}
             <div style={{ marginTop: 'var(--space-2xs)' }}>{syncPill}</div>
-            <button className="btn btn--secondary btn--sm" style={{ marginTop: 'var(--space-xs)' }} onClick={() => setEditing(true)}>✏️ Modifier le profil</button>
+            <button className="btn btn--secondary btn--sm" style={{ marginTop: 'var(--space-xs)' }} onClick={() => setEditing(true)}>
+              <Icon name="pencil" size={15} /> Modifier le profil
+            </button>
           </>
         )}
       </div>
@@ -79,25 +82,25 @@ export default function ProfilePage() {
 
       <div className="quick-cards" style={{ marginTop: 'var(--space-m)' }}>
         <button className="quick-card" onClick={() => navigate('/')}>
-          <span className="quick-card__icon">📚</span>
+          <span className="quick-card__icon"><Icon name="book" size={22} /></span>
           <span className="quick-card__label">Ma bibliothèque</span>
         </button>
         <button className="quick-card" onClick={() => navigate('/planning')}>
-          <span className="quick-card__icon">📅</span>
+          <span className="quick-card__icon"><Icon name="calendar" size={22} /></span>
           <span className="quick-card__label">Planning repas</span>
         </button>
         <button className="quick-card quick-card--sportif" onClick={() => navigate('/sportif')}>
-          <span className="quick-card__icon">🏋️</span>
+          <span className="quick-card__icon"><Icon name="dumbbell" size={22} /></span>
           <span className="quick-card__label">{sportif?.active ? 'Mode sportif' : 'Activer le mode sportif'}</span>
         </button>
         <button className="quick-card" onClick={() => navigate('/reglages')}>
-          <span className="quick-card__icon">⚙️</span>
+          <span className="quick-card__icon"><Icon name="gear" size={22} /></span>
           <span className="quick-card__label">Réglages</span>
         </button>
       </div>
 
       <button className="btn btn--secondary btn--block" style={{ marginTop: 'var(--space-l)', color: 'var(--danger)' }} onClick={() => logoutUser()}>
-        🚪 Se déconnecter
+        <Icon name="logout" size={17} /> Se déconnecter
       </button>
     </div>
   );

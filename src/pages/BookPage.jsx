@@ -9,8 +9,8 @@ import Icon from "../components/ui/Icon";
 export default function BookPage() {
   const { bookId } = useParams();
   const navigate = useNavigate();
-  const { myRecipes } = useApp();
-  const book = getBook(bookId);
+  const { myRecipes, myBooks, removeBook } = useApp();
+  const book = getBook(bookId, myBooks);
 
   const [sort, setSort] = useState(book?.kind === "sportif" ? "protein" : "alpha");
   const [q, setQ] = useState("");
@@ -35,7 +35,7 @@ export default function BookPage() {
   if (!book) {
     return (
       <div className="app-main">
-        <EmptyState emoji="📚" title="Livre introuvable" text="Ce livre n'existe pas.">
+        <EmptyState icon="book" title="Livre introuvable" text="Ce livre n'existe pas.">
           <button className="btn btn--primary" onClick={() => navigate("/")}>Retour à la bibliothèque</button>
         </EmptyState>
       </div>
@@ -55,6 +55,21 @@ export default function BookPage() {
             {book.kind === "sportif" ? " à au moins 20 g de protéines par portion" : ""}
           </p>
         </div>
+        {book.custom && (
+          <button
+            className="icon-btn icon-btn--ghost"
+            style={{ marginLeft: "auto" }}
+            aria-label="Supprimer ce livre"
+            onClick={async () => {
+              if (window.confirm(`Supprimer le livre « ${book.label} » ? Les recettes restent dans « Toutes les recettes ».`)) {
+                await removeBook(book.id);
+                navigate("/");
+              }
+            }}
+          >
+            <Icon name="trash" size={18} />
+          </button>
+        )}
       </div>
 
       <div className="filter-bar">
@@ -100,7 +115,7 @@ export default function BookPage() {
           <button className="btn btn--primary" onClick={() => navigate("/ajouter")}>Créer une recette</button>
         </EmptyState>
       ) : filtered.length === 0 ? (
-        <EmptyState emoji="🔍" title="Aucun résultat" text="Essayez un autre ingrédient ou un autre nom.">
+        <EmptyState icon="search" title="Aucun résultat" text="Essayez un autre ingrédient ou un autre nom.">
           <button className="btn btn--secondary" onClick={() => setQ("")}>Réinitialiser le filtre</button>
         </EmptyState>
       ) : (
