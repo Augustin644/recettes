@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { hasApiKey, extractRecipeFromText, extractRecipeFromImage, generateRecipe, fileToBase64 } from "../../lib/ai";
 import { useApp } from "../../context/AppContext";
+import Icon from "../ui/Icon";
 
 export default function AIPanel({ onResult }) {
   const { addToast } = useApp();
@@ -28,7 +29,7 @@ export default function AIPanel({ onResult }) {
   return (
     <div className="ai-panel">
       <div className="ai-panel__head">
-        <span className="ai-panel__spark">✦</span> Assistant IA
+        <Icon name="sparkles" size={18} /> Assistant IA
       </div>
       <div className="segmented" style={{ marginBottom: 'var(--space-s)' }}>
         {[{ k: 'text', l: 'Coller un texte' }, { k: 'photo', l: 'Depuis une photo' }, { k: 'idea', l: "D'une idée" }].map(m => (

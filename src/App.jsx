@@ -32,7 +32,7 @@ function AppShell() {
   if (isBanned) {
     return (
       <div className="app-main" style={{ maxWidth: 460, minHeight: '80dvh', display: 'flex', alignItems: 'center' }}>
-        <EmptyState emoji="🚫" title="Compte suspendu"
+        <EmptyState icon="x" title="Compte suspendu"
           text="Ce compte a été suspendu. Contactez l'équipe du carnet pour toute réclamation.">
           <button className="btn btn--secondary" onClick={() => logoutUser()}>Se déconnecter</button>
         </EmptyState>

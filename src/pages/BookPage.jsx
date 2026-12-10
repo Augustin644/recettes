@@ -44,7 +44,7 @@ export default function BookPage() {
 
   return (
     <div className="app-main" style={{ maxWidth: 820 }}>
-      <button className="icon-btn icon-btn--ghost" onClick={() => navigate(-1)} aria-label="Retour" style={{ marginTop: "var(--space-xs)" }}><Icon name="arrowLeft" size={18} /> Bibliothèque</button>
+      <button className="back-link" onClick={() => navigate(-1)} aria-label="Retour" style={{ marginTop: "var(--space-xs)" }}><Icon name="arrowLeft" size={18} /> Bibliothèque</button>
 
       <div className="book-title-row">
         <span className="book-title-row__emoji" style={{ "--book": book.color }}><Icon name={book.icon} size={26} /></span>

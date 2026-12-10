@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DAYS } from "../../lib/constants";
 import { macroForMeal, weekdayLabel, todayStr } from "../../lib/nutrition";
+import Icon from "../ui/Icon";
 
 export default function AddToPlanSheet({
   recipe,
@@ -45,8 +46,8 @@ export default function AddToPlanSheet({
       <div className="sheet" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
         <div className="sheet__grab" />
         <div className="sheet__head">
-          <div className="page-title" style={{ fontSize: "var(--step-2)" }}>📅 {recipe.name}</div>
-          <button className="icon-btn" onClick={onCancel}>✕</button>
+          <div className="page-title" style={{ fontSize: "var(--step-2)" }}>{recipe.name}</div>
+          <button className="icon-btn" onClick={onCancel} aria-label="Fermer"><Icon name="x" size={16} /></button>
         </div>
         <div className="sheet__body">
           {!fixedDay && (
@@ -77,8 +78,8 @@ export default function AddToPlanSheet({
                 return (
                   <div key={i} className={`ing-toggle ${removed ? "off" : "on"}`} style={{ cursor: "default" }}>
                     <button type="button" className="ing-toggle__check" style={{ background: removed ? "var(--surface-2)" : "var(--success)", borderColor: removed ? "var(--line)" : "var(--success)", color: "var(--on-accent)" }}
-                      onClick={() => toggleIng(ing.name)} aria-label="Inclure / retirer">
-                      {removed ? "" : "✓"}
+                      aria-label="Inclure / retirer">
+                      {removed ? null : <Icon name="check" size={13} />}
                     </button>
                     <span style={{ flex: 1, textAlign: "left", textDecoration: removed ? "line-through" : "none", fontSize: "var(--step--1)" }}>{ing.name}</span>
                     {!removed ? (
@@ -117,7 +118,7 @@ export default function AddToPlanSheet({
           </div>
           {onRemove && (
             <button className="btn btn--ghost btn--block" style={{ color: "var(--danger)", marginTop: "var(--space-xs)" }} onClick={onRemove}>
-              🗑 Retirer ce repas
+              <Icon name="trash" size={15} /> Retirer ce repas
             </button>
           )}
         </div>

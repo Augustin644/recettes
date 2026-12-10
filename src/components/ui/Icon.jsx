@@ -164,6 +164,13 @@ const P = {
       <path d="M21 21l-4.3-4.3" />
     </>
   ),
+  cart: (
+    <>
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="18" cy="20" r="1.5" />
+      <path d="M2 3h3l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L22 7H6" />
+    </>
+  ),
 };
 
 export default function Icon({ name, size = 20, stroke = 1.5, fill = 'none', style, ...rest }) {

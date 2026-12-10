@@ -23,7 +23,7 @@ export default function FavoritesPage() {
 
       {favorites.length === 0 ? (
         <EmptyState
-          emoji="❤️"
+          icon="heart"
           title="Aucun favori"
           text="Touchez le cœur sur une recette pour la retrouver ici."
         />

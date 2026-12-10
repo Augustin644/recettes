@@ -83,17 +83,11 @@ export default function RecipeForm({ initial = {}, title = "Nouvelle recette", r
         <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Ex : Risotto crémeux aux morilles" />
       </div>
 
-      <div className="form-grid-2">
-        <div className="field">
-          <label className="field__label">Catégorie</label>
-          <select className="select" value={cat} onChange={e => setCat(e.target.value)}>
-            {catOptions.map(c => <option key={c}>{c}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label className="field__label">Glyphe / Emoji</label>
-          <input className="input" value={emoji} onChange={e => setEmoji(e.target.value)} placeholder="🍽️" maxLength={2} />
-        </div>
+      <div className="field">
+        <label className="field__label">Catégorie / Livre</label>
+        <select className="select" value={cat} onChange={e => setCat(e.target.value)}>
+          {catOptions.map(c => <option key={c}>{c}</option>)}
+        </select>
       </div>
 
       <div className="form-grid-3">

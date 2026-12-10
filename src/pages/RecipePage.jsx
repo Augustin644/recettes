@@ -131,7 +131,7 @@ export default function RecipePage() {
   if (notFound) {
     return (
       <div className="app-main">
-        <EmptyState emoji="🍽️" title="Recette introuvable" text="Elle a peut-être été supprimée.">
+        <EmptyState icon="plate" title="Recette introuvable" text="Elle a peut-être été supprimée.">
           <button className="btn btn--primary" onClick={() => navigate('/')}>Retour à la bibliothèque</button>
         </EmptyState>
       </div>

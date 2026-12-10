@@ -5,6 +5,7 @@ import { db } from "../lib/firebase";
 import { useApp } from "../context/AppContext";
 import { DAYS } from "../lib/constants";
 import AddToPlanSheet from "../components/planning/AddToPlanSheet";
+import Icon from "../components/ui/Icon";
 import { macroForMeal, dayTotals, weekdayLabel, todayStr, dateLabel } from "../lib/nutrition";
 import { hasApiKey, guessNutritionFromText } from "../lib/ai";
 
@@ -179,7 +180,6 @@ export default function PlanningPage() {
 
   const pickerRecipes = allAvailable
     .filter(r => !search || (r.name || '').toLowerCase().includes(search.toLowerCase()))
-    .slice(0, 40)
     .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const pickerCount = allAvailable.length;
   const items = shoppingList();
@@ -194,7 +194,7 @@ export default function PlanningPage() {
           <h1 className="page-title">Planning repas</h1>
         </div>
         <button className="btn btn--primary" onClick={() => setShowList(true)}>
-          🛒 Liste {items.length > 0 && `(${items.length})`}
+          <Icon name="cart" size={16} /> Liste {items.length > 0 && `(${items.length})`}
         </button>
       </div>
 
@@ -209,7 +209,7 @@ export default function PlanningPage() {
             <div style={{ display: 'flex', gap: 'var(--space-2xs)', alignItems: 'center' }}>
               <input className="input" type="date" value={date} onChange={e => setDate(e.target.value)}
                 style={{ width: 150, fontSize: 'var(--step--1)', padding: '8px 10px' }} />
-              <button className="btn btn--secondary btn--sm" onClick={() => setQuickAdding(true)}>＋ Ajout rapide</button>
+              <button className="btn btn--secondary btn--sm" onClick={() => setQuickAdding(true)}><Icon name="plus" size={14} /> Ajout rapide</button>
             </div>
           </div>
 
@@ -230,11 +230,11 @@ export default function PlanningPage() {
                 <div className="sportif-day__extras">
                   {quickEntries.map(e => (
                     <div key={e.id} className="sportif-extra">
-                      <span style={{ fontWeight: 600 }}>＋ {e.name}</span>
+                      <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-3xs)' }}><Icon name="plus" size={13} /> {e.name}</span>
                       <span style={{ fontSize: 'var(--step--1)', color: 'var(--ink-3)' }}>
                         {Math.round(e.macros?.kcal || 0)} kcal · P {e.macros?.protein || 0} · G {e.macros?.carbs || 0} · L {e.macros?.fat || 0}
                       </span>
-                      <button className="btn btn--ghost btn--sm" onClick={() => removeQuickAdd(e.id)}>✕</button>
+                      <button className="btn btn--ghost btn--sm" onClick={() => removeQuickAdd(e.id)} aria-label="Retirer"><Icon name="x" size={13} /></button>
                     </div>
                   ))}
                 </div>
@@ -258,7 +258,9 @@ export default function PlanningPage() {
             <div key={day} className={`planner-day ${weekdayLabel(todayStr()) === day ? 'is-today' : ''}`}>
               <div className="planner-day__head">
                 <span>{day}{weekdayLabel(todayStr()) === day && <em style={{ fontStyle: 'normal', fontSize: 'var(--step--1)', color: 'var(--accent)' }}> · auj.</em>}</span>
-                <button className="planner-day__add" onClick={() => setAddingTo(addingTo === day ? null : day)}>+</button>
+                <button className="planner-day__add" onClick={() => setAddingTo(day)} aria-label={`Ajouter un repas à ${day}`}>
+                  <Icon name="plus" size={14} stroke={2} />
+                </button>
               </div>
               <div className="planner-day__body">
                 {dayMeals.length === 0 && (
@@ -270,12 +272,12 @@ export default function PlanningPage() {
                       <span className="planner-meal__name">{meal.name}</span>
                       {meal.macros && (
                         <div className="planner-meal__macros" style={{ display: 'block', fontSize: 'var(--step--1)', color: 'var(--accent)', fontWeight: 700 }}>
-                          ⚡ {Math.round(meal.macros.kcal)} kcal · P {meal.macros.protein} · G {meal.macros.carbs} · L {meal.macros.fat}
+                          {Math.round(meal.macros.kcal)} kcal · P {meal.macros.protein} · G {meal.macros.carbs} · L {meal.macros.fat}
                         </div>
                       )}
                     </div>
-                    <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-3)', fontSize: 'var(--step--1)', flexShrink: 0 }} onClick={() => sportif?.active ? openConfigEdit(day, i) : removeMeal(day, i)}>
-                      {sportif?.active ? '⚙' : '✕'}
+                    <button className="planner-meal__action" onClick={() => openConfigEdit(day, i)} aria-label="Configurer ce repas">
+                      <Icon name="gear" size={14} />
                     </button>
                   </div>
                 ))}
@@ -286,22 +288,7 @@ export default function PlanningPage() {
                 )}
               </div>
 
-              {addingTo === day && (
-                <div className="planner-day__picker">
-                  <input className="input" value={search} onChange={e => setSearch(e.target.value)} placeholder={`Rechercher parmi ${pickerCount} recettes…`} style={{ fontSize: 'var(--step--1)', padding: '8px 10px', marginBottom: 4 }} />
-                  <div style={{ maxHeight: 170, overflowY: 'auto' }}>
-                    {pickerRecipes.map(r => (
-                      <button key={r.id} className="pick-item" style={{ width: '100%', textAlign: 'left' }} onClick={() => sportif?.active ? openConfig(day, r) : addMeal(day, r, {})}>
-                        {r.emoji || '🍽️'} {r.name}
-                      </button>
-                    ))}
-                    {pickerRecipes.length === 0 && <p style={{ color: 'var(--ink-3)', fontSize: 'var(--step--1)', padding: 4 }}>Aucune recette</p>}
-                    {pickerCount > pickerRecipes.length && <p style={{ color: 'var(--ink-3)', fontSize: 'var(--step--1)', padding: 4 }}>Affinez la recherche pour voir plus de résultats…</p>}
-                  </div>
-                  <button className="btn btn--ghost btn--sm" style={{ width: '100%', marginTop: 4 }} onClick={() => { setAddingTo(null); setSearch(''); }}>Fermer</button>
-                </div>
-              )}
-            </div>
+              {addingTo === day && null}            </div>
           );
         })}
       </div>
@@ -324,14 +311,41 @@ export default function PlanningPage() {
         />
       )}
 
+      {/* ── Choix de la recette à ajouter ─────────────────────────────────── */}
+      {addingTo && (
+        <div className="overlay" style={{ zIndex: 330 }} onClick={() => { setAddingTo(null); setSearch(''); }}>
+          <div className="sheet" style={{ maxWidth: 480 }} onClick={e => e.stopPropagation()}>
+            <div className="sheet__grab" />
+            <div className="sheet__head">
+              <div>
+                <div className="eyebrow">Ajouter à {addingTo}</div>
+                <div className="page-title" style={{ fontSize: 'var(--step-2)' }}>Choisir une recette</div>
+              </div>
+              <button className="icon-btn" onClick={() => { setAddingTo(null); setSearch(''); }} aria-label="Fermer"><Icon name="x" size={16} /></button>
+            </div>
+            <div className="sheet__body">
+              <input className="input" value={search} onChange={e => setSearch(e.target.value)} placeholder={`Rechercher parmi ${pickerCount} recettes…`} style={{ marginBottom: 'var(--space-2xs)' }} autoFocus />
+              <div style={{ maxHeight: '50vh', overflowY: 'auto' }}>
+                {pickerRecipes.map(r => (
+                  <button key={r.id} className="pick-item" style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 'var(--space-2xs)' }} onClick={() => { openConfig(addingTo, r); setAddingTo(null); setSearch(''); }}>
+                    <Icon name="pot" size={16} /> {r.name}
+                  </button>
+                ))}
+                {pickerRecipes.length === 0 && <p style={{ color: 'var(--ink-3)', fontSize: 'var(--step--1)', padding: 'var(--space-2xs)' }}>Aucune recette</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Ajout rapide ─────────────────────────────────────────────────── */}
       {quickAdding && (
         <div className="overlay" style={{ zIndex: 340 }} onClick={() => setQuickAdding(false)}>
           <div className="sheet" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
             <div className="sheet__grab" />
             <div className="sheet__head">
-              <div className="page-title" style={{ fontSize: 'var(--step-2)' }}>＋ Aliment ponctuel</div>
-              <button className="icon-btn" onClick={() => setQuickAdding(false)}>✕</button>
+              <div className="page-title" style={{ fontSize: 'var(--step-2)' }}>Aliment ponctuel</div>
+              <button className="icon-btn" onClick={() => setQuickAdding(false)} aria-label="Fermer"><Icon name="x" size={16} /></button>
             </div>
             <div className="sheet__body">
               <div className="field">
@@ -346,7 +360,7 @@ export default function PlanningPage() {
               </div>
               {hasApiKey() && (
                 <button className="btn btn--ghost btn--sm" disabled={guessBusy} onClick={guessMacros} style={{ marginBottom: 'var(--space-s)' }}>
-                  {guessBusy ? '⟳ Devinette…' : '🤖 Deviner les macros'}
+                  <Icon name="sparkles" size={14} /> {guessBusy ? 'Devinette…' : 'Deviner les macros'}
                 </button>
               )}
               <button className="btn btn--primary btn--block" disabled={!quickForm.name.trim()} onClick={saveQuickAdd}>
@@ -363,8 +377,8 @@ export default function PlanningPage() {
           <div className="sheet" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
             <div className="sheet__grab" />
             <div className="sheet__head">
-              <div className="page-title" style={{ fontSize: 'var(--step-2)' }}>🛒 Liste de courses</div>
-              <button className="icon-btn" onClick={() => setShowList(false)}>✕</button>
+              <div className="page-title" style={{ fontSize: 'var(--step-2)', display: 'flex', alignItems: 'center', gap: 'var(--space-2xs)' }}><Icon name="cart" size={18} /> Liste de courses</div>
+              <button className="icon-btn" onClick={() => setShowList(false)} aria-label="Fermer"><Icon name="x" size={16} /></button>
             </div>
             <div className="sheet__body">
               {items.length === 0 ? (
@@ -385,10 +399,10 @@ export default function PlanningPage() {
                   ))}
                   {checkedItems.length > 0 && (
                     <>
-                      <p className="eyebrow" style={{ margin: 'var(--space-s) 0 var(--space-2xs)' }}>✓ Déjà dans le panier</p>
+                      <p className="eyebrow" style={{ margin: 'var(--space-s) 0 var(--space-2xs)' }}>Déjà dans le panier</p>
                       {checkedItems.map(item => (
                         <div key={item.name} className="list-item done" onClick={() => toggleCheck(item.name.toLowerCase())}>
-                          <span className="check checked">✓</span>
+                          <span className="check checked"><Icon name="check" size={12} /></span>
                           <span className="list-item__name" style={{ flex: 1 }}>{item.name}</span>
                         </div>
                       ))}

@@ -101,7 +101,7 @@ export default function SettingsPage() {
           <p style={{ fontSize: 'var(--step--1)', color: 'var(--ink-3)', lineHeight: 1.6, marginBottom: 'var(--space-2xs)' }}>
             Votre clé Google Gemini active la création et l'analyse automatisée des recettes. Elle est sauvegardée uniquement dans ce navigateur.
           </p>
-          <input className="input" type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="AIzaSy…" style={{ fontFamily: 'monospace', marginBottom: 'var(--space-2xs)' }} />
+          <input className="input" type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="AIzaSy…" style={{ marginBottom: 'var(--space-2xs)' }} />
           <button className="btn btn--primary btn--block" onClick={saveKey}>Enregistrer la clé</button>
         </div>
       </SettingsGroup>

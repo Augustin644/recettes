@@ -170,7 +170,7 @@ export default function SportifPage() {
         <div className="page-head">
           <div><div className="eyebrow">Performance</div><h1 className="page-title">Mode sportif</h1></div>
         </div>
-        <EmptyState emoji="🏋️" title="Prêt à performer ?"
+        <EmptyState icon="dumbbell" title="Prêt à performer ?"
           text="Activez le mode sportif pour entrer vos objectifs (poids, taille, activité) et suivre vos calories et macros chaque jour.">
           <button className="btn btn--primary" onClick={() => setShowWelcomeForm(true)}>Configurer mon profil sportif</button>
         </EmptyState>
@@ -306,7 +306,7 @@ export default function SportifPage() {
       </div>
 
       <button className="btn btn--secondary btn--block" style={{ marginTop: 'var(--space-s)' }} onClick={() => navigate('/planning')}>
-        📅 Retour au planning
+        Retour au planning
       </button>
     </div>
   );
