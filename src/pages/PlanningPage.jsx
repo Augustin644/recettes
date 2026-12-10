@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { doc, onSnapshot, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { useApp } from "../context/AppContext";
 import { DAYS } from "../lib/constants";
@@ -29,7 +29,7 @@ function MacroBar({ label, current, target, color, unit = "" }) {
 
 export default function PlanningPage() {
   const navigate = useNavigate();
-  const { user, myRecipes, sportif, plan, addMealToPlan, updatePlanMeal, removePlanMeal } = useApp();
+  const { user, myRecipes, sportif, plan, addMealToPlan, updatePlanMeal, removePlanMeal, addToast } = useApp();
   const sporty = sportif?.active && sportif?.targets;
 
   const [showList, setShowList] = useState(false);
@@ -118,16 +118,20 @@ export default function PlanningPage() {
       type: 'quick',
       name: quickForm.name.trim(),
       macros: quickMacrosForm(),
-      createdAt: serverTimestamp(),
+      createdAt: Date.now(),
     };
-    const ref_ = doc(db, 'macro_days', quickDocId);
-    const existing = quickEntries;
-    await setDoc(ref_, {
-      uid: user.uid, date,
-      entries: [...existing, entry],
-    }, { merge: true });
-    setQuickForm({ name: '', kcal: '', protein: '', carbs: '', fat: '' });
-    setQuickAdding(false);
+    try {
+      const ref_ = doc(db, 'macro_days', quickDocId);
+      await setDoc(ref_, {
+        uid: user.uid, date,
+        entries: [...quickEntries, entry],
+      }, { merge: true });
+      setQuickForm({ name: '', kcal: '', protein: '', carbs: '', fat: '' });
+      setQuickAdding(false);
+      addToast('Aliment ajouté au suivi du jour', 'success');
+    } catch (e) {
+      addToast("Échec de l'ajout : " + (e.message || 'erreur'), 'error');
+    }
   };
 
   const removeQuickAdd = async (id) => {
@@ -226,24 +230,24 @@ export default function PlanningPage() {
                   Aucun repas avec macros pour ce jour. Ajoutez un repas au planning en configurant les portions et ingrédients.
                 </p>
               )}
-              {quickEntries.length > 0 && (
-                <div className="sportif-day__extras">
-                  {quickEntries.map(e => (
-                    <div key={e.id} className="sportif-extra">
-                      <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-3xs)' }}><Icon name="plus" size={13} /> {e.name}</span>
-                      <span style={{ fontSize: 'var(--step--1)', color: 'var(--ink-3)' }}>
-                        {Math.round(e.macros?.kcal || 0)} kcal · P {e.macros?.protein || 0} · G {e.macros?.carbs || 0} · L {e.macros?.fat || 0}
-                      </span>
-                      <button className="btn btn--ghost btn--sm" onClick={() => removeQuickAdd(e.id)} aria-label="Retirer"><Icon name="x" size={13} /></button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </>
           ) : (
             <div className="sportif-cta" style={{ marginTop: 'var(--space-xs)' }}>
               <span>Activez vos objectifs pour suivre vos macros au quotidien.</span>
               <button className="btn btn--primary btn--sm" onClick={() => navigate('/sportif')}>Configurer mes objectifs</button>
+            </div>
+          )}
+          {quickEntries.length > 0 && (
+            <div className="sportif-day__extras">
+              {quickEntries.map(e => (
+                <div key={e.id} className="sportif-extra">
+                  <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 'var(--space-3xs)' }}><Icon name="plus" size={13} /> {e.name}</span>
+                  <span style={{ fontSize: 'var(--step--1)', color: 'var(--ink-3)' }}>
+                    {Math.round(e.macros?.kcal || 0)} kcal · P {e.macros?.protein || 0} · G {e.macros?.carbs || 0} · L {e.macros?.fat || 0}
+                  </span>
+                  <button className="btn btn--ghost btn--sm" onClick={() => removeQuickAdd(e.id)} aria-label="Retirer"><Icon name="x" size={13} /></button>
+                </div>
+              ))}
             </div>
           )}
         </div>
